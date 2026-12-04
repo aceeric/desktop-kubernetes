@@ -70,7 +70,7 @@ class CustomHTTPRequestHandler(BaseHTTPRequestHandler):
         """
         parsed_path = urllib.parse.urlparse(self.path)
         path = parsed_path.path
-        
+
         if path == "/":
             self.handle_get_root()
         elif path == "/records":
@@ -81,14 +81,14 @@ class CustomHTTPRequestHandler(BaseHTTPRequestHandler):
             self.handle_get_clusterip()
         else:
             self._send_response(404, mime_type, {"error": "Not Found"})
-    
+
     def do_POST(self):
         """
         Handle POST
         """
         parsed_path = urllib.parse.urlparse(self.path)
         path = parsed_path.path
-        
+
         if path == "/records":
             self.handle_post_records()
         elif path == "/adjustendpoints":
@@ -105,7 +105,7 @@ class CustomHTTPRequestHandler(BaseHTTPRequestHandler):
         GET /
         """
         self._send_response(200, mime_type, filters)
-    
+
     def handle_get_records(self):
         """
         GET /records
@@ -178,7 +178,7 @@ class CustomHTTPRequestHandler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
-        
+
         if data is not None:
             if content_type == mime_type:
                 self.wfile.write(json.dumps(data).encode())
@@ -197,7 +197,7 @@ class CustomHTTPRequestHandler(BaseHTTPRequestHandler):
             except json.JSONDecodeError:
                 return post_data
         return None
-    
+
     def log_message(self, format, *args):
         """
         Logs a message
@@ -279,7 +279,7 @@ def run_server(host, port):
     print(f"  records: {records}")
     print(f"Starting HTTP server at {now} on http://{host}:{port}")
 
-    signal.signal(signal.SIGTERM, shutdown_handler)    
+    signal.signal(signal.SIGTERM, shutdown_handler)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

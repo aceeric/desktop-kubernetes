@@ -59,7 +59,7 @@ kubectl --kubeconfig $admin_kubeconfig -n tigera-operator\
 
 if [[ $kube_proxy != "false" ]]; then
   while ! kubectl --kubeconfig $admin_kubeconfig\
-    patch felixconfiguration default --type=merge --patch='{"spec":{"bpfEnabled":true}}'; do 
+    patch felixconfiguration default --type=merge --patch='{"spec":{"bpfEnabled":true}}'; do
       sleep 5s
   done
 fi

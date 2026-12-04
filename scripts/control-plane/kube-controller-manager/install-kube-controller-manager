@@ -46,12 +46,12 @@ if [[ $containerized_cplane -eq 0 ]]; then
   echo "copying kube-controller-manager service file to controller VM"
   sed $script_dir/kube-controller-manager.service -e "s|CLUSTER_CIDR|$cluster_cidr|g"\
     | ssh -i $priv_key root@$controller_ip "cat > /etc/systemd/system/kube-controller-manager.service"
-  
+
   echo "starting kube-controller-manager service"
   ssh -i "$priv_key" root@$controller_ip\
    "systemctl daemon-reload && systemctl enable --now kube-controller-manager"
   exit
-  
+
   echo "verifying kube-controller-manager is running"
   set +e
   for i in {1..10}; do

@@ -44,7 +44,7 @@ if [[ $containerized_cplane -eq 0 ]]; then
    -e "s|ETCD_NAME|$controller_hostname|g"\
    -e "s|INTERNAL_IP|$controller_ip|g"\
    | ssh -i $priv_key root@$controller_ip "cat > /etc/systemd/system/etcd.service"
-  
+
   echo "starting etcd service"
   ssh -i $priv_key root@$controller_ip "systemctl daemon-reload && systemctl enable --now etcd"
 else
@@ -57,7 +57,7 @@ else
 fi
 
 echo "verifying etcd is running"
-  
+
 for i in {1..10}; do
   if ssh -i $priv_key root@$controller_ip\
     "etcdctl --cert=/etc/etcd/kubernetes.pem --key=/etc/etcd/kubernetes-key.pem --cacert=/etc/etcd/ca.pem member list"; then

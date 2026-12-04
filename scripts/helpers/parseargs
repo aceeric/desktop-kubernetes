@@ -42,7 +42,7 @@ done
 # parse command line args after the first (longopts) arg
 for ((i = 2; i <= "$#"; ++i)); do
   opt="${!i}"
-  # strip leading dbl-dash 
+  # strip leading dbl-dash
   opt="${opt#--}"
   val=
   have_equals=0

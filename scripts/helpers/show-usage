@@ -22,7 +22,7 @@ done <<< '
   a command line option.
 
   Usage:
-  
+
     dtk command [sub-command] [flags]
 
   Supported commands, sub-commands, and operands:
