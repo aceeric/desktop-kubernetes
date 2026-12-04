@@ -1,8 +1,5 @@
 config:
   baseURL: /headlamp
-  # work-around for bug in chart version 0.40.1
-  # see https://github.com/kubernetes-sigs/headlamp/issues/4883
-  sessionTTL: null
 
 httpRoute:
   enabled: true
@@ -22,7 +19,7 @@ httpRoute:
         - requestHeaderModifier:
             add:
               - name: Authorization
-                value: "Bearer 18bb628a-9f6c-4cc6-aae3-3bf15a89ff62" 
+                value: "Bearer 18bb628a-9f6c-4cc6-aae3-3bf15a89ff62"
           type: RequestHeaderModifier
       matches:
         - path:
