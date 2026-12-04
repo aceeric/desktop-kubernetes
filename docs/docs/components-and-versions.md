@@ -30,7 +30,7 @@ The categories are:
 | Host | Hydrophone | v0.7.0 | - | - |
 | Guest VM | Centos ISO | Stream-9-latest-x86_64 | - | - |
 | Guest VM | Rocky Linux ISO | 8.10 | - | - |
-| Guest VM | Alma Linux ISO | 8.10, 9.7, 10.2 _(10.2 is the default)_ | - | - |
+| Guest VM | Alma Linux ISO | 8.10, 9.7, 10.3 _(10.3 is the default)_ | - | - |
 | Guest VM | Virtual Box Guest Additions ISO | 7.0.18 | Yes | - |
 | Kubernetes | kube-apiserver | 1.37.0 | - | - |
 | Kubernetes | kube-controller-manager | 1.37.0 | - | - |

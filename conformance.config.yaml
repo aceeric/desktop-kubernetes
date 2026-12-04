@@ -19,7 +19,7 @@ kvm:
 vm:
   linux: alma10
   create-template: true
-  template-vmname: alma10.2
+  template-vmname: alma10.3
 vms:
   - name: kronos
     cpu: 2
