@@ -2,7 +2,7 @@ httpRoute:
   enabled: true
   parentRefs:
     - name: dtk-gateway
-      namespace: istio-ingress
+      namespace: GWNAMESPACE
   hostnames:
     - ociregistry.io
   rules:

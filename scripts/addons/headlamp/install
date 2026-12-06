@@ -11,9 +11,14 @@ config=$1
 CHART_VER=0.46.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+gw_ns=$(yq '(.addons[] | select(.name == "headlamp") | .["gateway-namespace"]) // "istio-ingress"' $config)
+
 url=https://github.com/kubernetes-sigs/headlamp/releases/download/headlamp-helm-$CHART_VER/headlamp-$CHART_VER.tgz
 tgz=$DTKBASE/binaries/$(basename $url)
 xec download-obj --url=$url --dest=$tgz
+
+sed "s|GWNAMESPACE|$gw_ns|g" $script_dir/values-template.yaml >|\
+  $script_dir/values.yaml
 
 admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 helm upgrade --install headlamp $tgz\

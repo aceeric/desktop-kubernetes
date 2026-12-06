@@ -25,13 +25,16 @@ addons:
   - name: mock-oauth2-server
     enabled: false
     comment: For OIDC testing
+    gateway-namespace: istio-ingress
   - name: ociregistry
     enabled: false
     image-path:
     containerd-mirror-enabled: false
+    gateway-namespace: istio-ingress
     comment: Requires istio (expects HTTPRoute)
   - name: headlamp
     enabled: true
+    gateway-namespace: istio-ingress
     comment: Requires istio (expects HTTPRoute)
   - name: kubernetes-dashboard
     enabled: false

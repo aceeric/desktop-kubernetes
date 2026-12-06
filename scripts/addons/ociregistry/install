@@ -8,9 +8,10 @@ set -e
 
 config=$1
 
-CHART_VER=2.1.0
+CHART_VER=2.3.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+gw_ns=$(yq '(.addons[] | select(.name == "ociregistry") | .["gateway-namespace"]) // "istio-ingress"' $config)
 
 url=oci://quay.io/appzygy/helm-charts/ociregistry
 tarball=ociregistry-$CHART_VER.tgz
@@ -44,8 +45,10 @@ if [[ "$containerd_mirror_enabled" == "true" ]]; then
   done
 fi
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
+sed "s|GWNAMESPACE|$gw_ns|g" $script_dir/values-template.yaml >|\
+  $script_dir/values.yaml
 
+admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 helm upgrade --install ociregistry $DTKBASE/binaries/$tarball\
   --namespace ociregistry\
   --create-namespace\
