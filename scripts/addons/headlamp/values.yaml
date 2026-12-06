@@ -7,7 +7,7 @@ httpRoute:
     app.kubernetes.io/component: ingress
   parentRefs:
     - name: dtk-gateway
-      namespace: nginx-gateway
+      namespace: istio-ingress
   rules:
     - backendRefs:
         - group: ""

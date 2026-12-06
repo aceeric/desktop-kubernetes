@@ -1,0 +1,3 @@
+# istio-official/base: CRDs and cluster-wide resources.
+# Per https://istio.io/latest/docs/setup/install/helm/
+defaultRevision: default

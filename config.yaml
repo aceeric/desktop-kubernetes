@@ -11,21 +11,28 @@ addons:
     ssl-passthrough: false
     comment: Deprecated
   - name: nginx-gateway-fabric
+    enabled: false
+    comment: Open source version does not support OIDC integration
+  - name: istio
     enabled: true
+    comment: Prefer for OIDC support
   - name: cert-manager
     enabled: true
   - name: external-dns
     enabled: false
   - name: kube-prometheus-stack
     enabled: true
+  - name: mock-oauth2-server
+    enabled: false
+    comment: For OIDC testing
   - name: ociregistry
     enabled: false
     image-path:
     containerd-mirror-enabled: false
-    comment: Requires nginx-gateway-fabric (expects HTTPRoute)
+    comment: Requires istio (expects HTTPRoute)
   - name: headlamp
     enabled: true
-    comment: Requires nginx-gateway-fabric (expects HTTPRoute)
+    comment: Requires istio (expects HTTPRoute)
   - name: kubernetes-dashboard
     enabled: false
     comment: Deprecated

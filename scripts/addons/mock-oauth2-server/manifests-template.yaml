@@ -1,0 +1,124 @@
+# Applied by ./install after substituting GWNAMESPACE and IMAGEVER.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mock-oauth2-server
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mock-oauth2-server
+  namespace: mock-oauth2-server
+  labels:
+    app.kubernetes.io/name: mock-oauth2-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mock-oauth2-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mock-oauth2-server
+    spec:
+      securityContext:
+        # The image's base (Chainguard JRE) runs as "nonroot", UID 65532. The
+        # numeric UID lets the kubelet verify runAsNonRoot.
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mock-oauth2-server
+          image: ghcr.io/navikt/mock-oauth2-server:IMAGEVER
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+            # No JSON_CONFIG / JSON_CONFIG_PATH: built-in defaults, which
+            # include the interactive login page. (An empty "{}" config would
+            # turn interactive login OFF.)
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=75"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # /isalive is served at the root, and also under any prefix.
+          readinessProbe:
+            httpGet:
+              path: /isalive
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /isalive
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            # The JVM and Netty need a writable /tmp.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mock-oauth2-server
+  namespace: mock-oauth2-server
+  labels:
+    app.kubernetes.io/name: mock-oauth2-server
+spec:
+  selector:
+    app.kubernetes.io/name: mock-oauth2-server
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# No path rewrite, on purpose. The server builds its issuer and endpoint URLs
+# from the Host header and the request path as it receives it (it doesn't
+# support a forwarded-prefix header). Passing /mock-oauth2-server through makes
+# it part of the issuer ID: a request for
+#   /mock-oauth2-server/kube-term/.well-known/openid-configuration
+# advertises issuer http://dtk.io/mock-oauth2-server/kube-term, and every
+# endpoint it lists stays under the prefix this route matches.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mock-oauth2-server
+  namespace: mock-oauth2-server
+  labels:
+    app.kubernetes.io/name: mock-oauth2-server
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: dtk-gateway
+      namespace: GWNAMESPACE
+      sectionName: http
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /mock-oauth2-server
+      backendRefs:
+        - name: mock-oauth2-server
+          port: 8080

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#
+# Installs navikt/mock-oauth2-server, a scriptable OAuth2 / OpenID Connect
+# server for testing, and publishes it on the cluster Gateway at:
+#
+#   http://dtk.io/mock-oauth2-server/<issuer-id>
+#
+# No configuration file: the server starts with its built-in defaults, which
+# include an interactive login page where you type a user name and, optionally,
+# extra token claims as JSON. See README.md.
+#
+# There's no Helm chart for it, so this applies plain manifests.
+#
+# Optional config.yaml setting (default shown):
+#
+#   - name: mock-oauth2-server
+#     enabled: true
+#     gateway-namespace: istio-ingress   # namespace of the Gateway "dtk-gateway"
+#
+
+set -e
+
+config=$1
+
+IMAGE_VER=7.0.2
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
+gw_ns=$(yq '(.addons[] | select(.name == "mock-oauth2-server") | .["gateway-namespace"]) // "istio-ingress"' $config)
+
+sed -e "s|GWNAMESPACE|$gw_ns|g" -e "s|IMAGEVER|$IMAGE_VER|g" $script_dir/manifests-template.yaml |\
+  kubectl --kubeconfig $admin_kubeconfig apply -f -
+
+echo "waiting for mock-oauth2-server to be ready"
+kubectl --kubeconfig $admin_kubeconfig -n mock-oauth2-server rollout status deployment/mock-oauth2-server\
+  --timeout=300s

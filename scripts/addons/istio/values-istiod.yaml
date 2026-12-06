@@ -1,0 +1,16 @@
+# istio-official/istiod, sized for a desktop cluster.
+#
+# The chart's defaults request 500m CPU and 2Gi memory and enable an HPA.
+# A single istiod serving one Gateway needs far less.
+autoscaleEnabled: false
+replicaCount: 1
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+meshConfig:
+  # Gateway access logs on stdout (kubectl logs on the dtk-gateway-istio pod).
+  accessLogFile: /dev/stdout

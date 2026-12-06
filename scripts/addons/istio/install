@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+#
+# Helm-installs Istio (charts istio-base and istiod from istio-official) and
+# creates:
+#
+#   - GatewayClass "istio"
+#   - Gateway "dtk-gateway" with listeners on 80 (http) and 443 (https), for
+#     all cluster workloads
+#
+# Like the nginx-gateway-fabric add-on, the gateway proxy runs on the
+# controller node and binds host ports 80 and 443 there, behind a ClusterIP
+# Service. See README.md.
+#
+# Optional config.yaml setting (default shown):
+#
+#   - name: istio
+#     enabled: true
+#     gateway-namespace: istio-ingress
+#
+# Patches CoreDNS ConfigMap to resolve dtk.io with a CoreDNS directive:
+#
+# rewrite name exact dtk.io dtk-gateway-istio.istio-ingress.svc.cluster.local
+
+set -e
+
+config=$1
+
+CHART_VER=1.30.9
+CRDS_VER=1.7.0
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+for chart in base istiod; do
+  url=https://istio-release.storage.googleapis.com/charts/$chart-$CHART_VER.tgz
+  xec download-obj --url=$url --dest=$DTKBASE/binaries/istio-$chart-$CHART_VER.tgz
+done
+
+admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
+gw_ns=$(yq '(.addons[] | select(.name == "istio") | .["gateway-namespace"]) // "istio-ingress"' $config)
+
+if ! kubectl --kubeconfig $admin_kubeconfig api-resources | grep -q gateway.networking.k8s.io; then
+  echo "installing gateway api crds"
+  for file in gateway.networking.k8s.io_backendtlspolicies\
+              gateway.networking.k8s.io_gatewayclasses\
+              gateway.networking.k8s.io_gateways\
+              gateway.networking.k8s.io_grpcroutes\
+              gateway.networking.k8s.io_httproutes\
+              gateway.networking.k8s.io_referencegrants; do
+    curl -sL https://github.com/kubernetes-sigs/gateway-api/raw/refs/tags/v$CRDS_VER/config/crd/standard/$file.yaml |\
+      kubectl --kubeconfig $admin_kubeconfig apply -f -
+  done
+fi
+
+helm upgrade --install istio-base $DTKBASE/binaries/istio-base-$CHART_VER.tgz\
+  --namespace istio-system\
+  --create-namespace\
+  --kubeconfig $admin_kubeconfig\
+  --values $script_dir/values-base.yaml\
+  --wait
+
+helm upgrade --install istiod $DTKBASE/binaries/istio-istiod-$CHART_VER.tgz\
+  --namespace istio-system\
+  --kubeconfig $admin_kubeconfig\
+  --values $script_dir/values-istiod.yaml\
+  --wait
+
+kubectl --kubeconfig $admin_kubeconfig create namespace $gw_ns --dry-run=client -o yaml |\
+  kubectl --kubeconfig $admin_kubeconfig apply -f -
+
+# Self-signed certificate for the 443 listener, created once and then kept.
+# Replace the Secret with a real certificate (e.g. from cert-manager) at will.
+if ! kubectl --kubeconfig $admin_kubeconfig -n $gw_ns get secret dtk-gateway-tls &>/dev/null; then
+  if command -v openssl &>/dev/null; then
+    controller_hostname=$(yq .vms[0].name $config)
+    virt=$(yq .virt $config)
+    controller_ip=$(xec $virt/get-vm-ip $controller_hostname 2>/dev/null || true)
+    san="DNS:dtk.io"
+    [[ -n "$controller_hostname" && "$controller_hostname" != "null" ]] && san="$san,DNS:$controller_hostname"
+    [[ -n "$controller_ip" ]] && san="$san,IP:$controller_ip"
+    tmp=$(mktemp -d)
+    openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=dtk.io"\
+      -addext "subjectAltName=$san" -keyout $tmp/tls.key -out $tmp/tls.crt 2>/dev/null
+    kubectl --kubeconfig $admin_kubeconfig -n $gw_ns create secret tls dtk-gateway-tls\
+      --cert=$tmp/tls.crt --key=$tmp/tls.key
+    rm -rf $tmp
+    echo "created self-signed certificate for the https listener ($san)"
+  else
+    echo "openssl not found: the https listener will report ResolvedRefs=False until"\
+         "you create secret $gw_ns/dtk-gateway-tls"
+  fi
+fi
+
+sed "s|GWNAMESPACE|$gw_ns|g" $script_dir/gateway-template.yaml |\
+  kubectl --kubeconfig $admin_kubeconfig apply -f -
+
+echo "waiting for gateway $gw_ns/dtk-gateway to be programmed"
+kubectl --kubeconfig $admin_kubeconfig -n $gw_ns wait gateway/dtk-gateway\
+  --for=condition=Programmed --timeout=300s
+
+# Make dtk.io resolve inside the cluster to the gateway's Service, so pods
+# reach http://dtk.io/... exactly as browsers do (OIDC issuer URLs must match).
+# CoreDNS's reload plugin picks the change up without a restart. Idempotent.
+rule="rewrite name exact dtk.io dtk-gateway-istio.$gw_ns.svc.cluster.local"
+corefile=$(kubectl --kubeconfig $admin_kubeconfig -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}')
+if ! grep -qF "$rule" <<<"$corefile"; then
+  # insert the rule as the first line of the first server block ("dns://.:53 {")
+  corefile=$(sed "0,/{\$/s//{\n    $rule/" <<<"$corefile")
+  kubectl --kubeconfig $admin_kubeconfig -n kube-system patch configmap coredns --type merge\
+    -p "$(printf 'data:\n  Corefile: |\n%s\n' "$(sed 's/^/    /' <<<"$corefile")")"
+  echo "coredns: added '$rule'"
+fi
