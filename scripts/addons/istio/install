@@ -99,13 +99,13 @@ kubectl --kubeconfig $admin_kubeconfig -n $gw_ns wait gateway/dtk-gateway\
 
 # Make dtk.io resolve inside the cluster to the gateway's Service, so pods
 # reach http://dtk.io/... exactly as browsers do (OIDC issuer URLs must match).
-# CoreDNS's reload plugin picks the change up without a restart. Idempotent.
-rule="rewrite name exact dtk.io dtk-gateway-istio.$gw_ns.svc.cluster.local"
-corefile=$(kubectl --kubeconfig $admin_kubeconfig -n kube-system get configmap coredns -o jsonpath='{.data.Corefile}')
-if ! grep -qF "$rule" <<<"$corefile"; then
-  # insert the rule as the first line of the first server block ("dns://.:53 {")
-  corefile=$(sed "0,/{\$/s//{\n    $rule/" <<<"$corefile")
-  kubectl --kubeconfig $admin_kubeconfig -n kube-system patch configmap coredns --type merge\
-    -p "$(printf 'data:\n  Corefile: |\n%s\n' "$(sed 's/^/    /' <<<"$corefile")")"
-  echo "coredns: added '$rule'"
-fi
+# CoreDNS's reload plugin picks the change up without a restart. Was added
+# to support the mock-oauth2-server add-on.
+
+kubectl --kubeconfig $admin_kubeconfig\
+  -n kube-system\
+  create configmap coredns-custom\
+  --from-literal=dtk-gateway.override="rewrite name exact dtk.io dtk-gateway-istio.$gw_ns.svc.cluster.local"\
+  --dry-run=client\
+  -o yaml |\
+  kubectl --kubeconfig $admin_kubeconfig apply -f -

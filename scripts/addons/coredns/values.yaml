@@ -16,6 +16,8 @@ servers:
   servicePort: 53
   plugins:
   - name: log
+  - name: import
+    parameters: /etc/coredns/custom/*.override
   - name: errors
   - name: health
     configBlock: |-
@@ -36,3 +38,15 @@ servers:
   - name: loop
   - name: reload
   - name: loadbalance
+
+# this is used by the istio addon to patch a rewrite directive
+# into the CoreDNS Core file.
+extraVolumes:
+- name: custom
+  configMap:
+    name: coredns-custom
+    optional: true
+extraVolumeMounts:
+- name: custom
+  mountPath: /etc/coredns/custom
+  readOnly: true

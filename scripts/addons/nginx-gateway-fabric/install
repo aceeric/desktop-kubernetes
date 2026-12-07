@@ -10,7 +10,7 @@ set -e
 
 config=$1
 
-CHART_VER=2.8.1
+CHART_VER=2.9.1
 CRDS_VER=1.7.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
