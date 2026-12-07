@@ -37,6 +37,10 @@ fi
   #echo -n "ingress-nginx ${ver#*=} "
   #curl --silent "https://api.github.com/repos/kubernetes/ingress-nginx/releases/latest" | jq -r ".tag_name"
 
+  ISTIO_LATEST="$(curl -sIL -o /dev/null -w '%{url_effective}' https://github.com/istio/istio/releases/latest)"
+  ver=$(grep CHART_VER= scripts/addons/istio/install)
+  echo "istio ${ver#*=} ${ISTIO_LATEST##*/}"
+
   ver=$(grep CHART_VER= scripts/addons/kube-prometheus-stack/install)
   echo -n "kube-prometheus-stack ${ver#*=} "
   curl --silent "https://api.github.com/repos/prometheus-community/helm-charts/releases" | jq -r ".[].tag_name" |\
@@ -46,6 +50,10 @@ fi
   echo -n "metrics-server ${ver#*=} "
   curl --silent "https://api.github.com/repos/kubernetes-sigs/metrics-server/releases" | jq -r ".[].tag_name" |\
     grep metrics-server-helm-chart | sort -V | tail -n1 | sed 's/^metrics-server-helm-chart-//'
+
+  MOCK_OAUTH_LATEST="$(curl -sIL -o /dev/null -w '%{url_effective}' https://github.com/navikt/mock-oauth2-server/releases/latest)"
+  ver=$(grep IMAGE_VER= scripts/addons/mock-oauth2-server/install)
+  echo "mock-oauth2-server ${ver#*=} ${MOCK_OAUTH_LATEST##*/}"
 
   ver=$(grep CHART_VER= scripts/addons/nfs-provisioner/install)
   echo -n "nfs-provisioner ${ver#*=} "
