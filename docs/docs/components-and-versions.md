@@ -70,5 +70,6 @@ To install different add-on versions change the version in the `scripts/addons` 
 | Vcluster                            | 0.36.1  ||
 
 Notes:
+
 1. Deprecated
 2. Requires Gateway API CRDs (installed by Nginx Gateway Fabric or Istio add-on)
