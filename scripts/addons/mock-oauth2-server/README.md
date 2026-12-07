@@ -5,7 +5,7 @@ Connect server for testing, in namespace `mock-oauth2-server`, and publishes it
 on the cluster Gateway:
 
 ```
-http://dtk.io/mock-oauth2-server/<issuer-id>
+https://dtk.io/mock-oauth2-server/<issuer-id>
 ```
 
 It runs _without a configuration file_. The server's built-in defaults include
@@ -44,33 +44,36 @@ for `kube-term`:
 
 | Value         | Description |
 |---------------|-------------|
-| Issuer        | `http://dtk.io/mock-oauth2-server/kube-term`                                         |
-| Discovery     | `http://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration`        |
+| Issuer        | `https://dtk.io/mock-oauth2-server/kube-term`                                        |
+| Discovery     | `https://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration`       |
 | Client ID     | Anything, e.g. `kube-term` (the ID token's `aud` is always the requesting client ID) |
 | Client secret | Anything: secrets aren't checked                                                     |
 | Redirect URIs | Anything: not checked                                                                |
 
 > The issuer must be identical everywhere: The server builds it from the
-> request's Host header and scheme, so `http://dtk.io/...` and
-> `https://dtk.io/...` are different issuers, and so is the Service's in-cluster
-> name. Use `http://dtk.io` from both the browser and the cluster.
+> request's Host header and scheme (the gateway's `X-Forwarded-Proto`), so
+> `http://dtk.io/...` and `https://dtk.io/...` are different issuers, and so is
+> the Service's in-cluster name. The route answers on both listeners; pick one
+> scheme and use it from both the browser and the cluster. Over https, clients
+> in the cluster must trust the gateway's CA (ConfigMap `kube-public/dtk-ca`,
+> see the `istio` add-on).
 
 ## Verifying the add-on
 
 ```shell
 kubectl -n mock-oauth2-server get po,svc,httproute
-curl -s http://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration |\
+curl -s --cacert generated/dtk-ca/ca.crt https://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration |\
   jq '{issuer, authorization_endpoint, token_endpoint, jwks_uri}'
 ```
 
-Every URL in the output should start with `http://dtk.io/mock-oauth2-server/kube-term`.
+Every URL in the output should start with `https://dtk.io/mock-oauth2-server/kube-term`.
 
 ### Log in by hand with the debugger
 
 The server has a built-in OIDC client for manual testing. Browse to:
 
 ```
-http://dtk.io/mock-oauth2-server/kube-term/debugger
+https://dtk.io/mock-oauth2-server/kube-term/debugger
 ```
 
 1. Leave the defaults (client `debugger`, scope `openid somescope`) and submit.
@@ -97,13 +100,13 @@ is handy for testing that a client rejects bad tokens:
 An OIDC client in the cluster (`kube-term`, for example) fetches the discovery
 document, signing keys and tokens itself. The server writes the token's `iss`
 claim from the Host of *that* request, so the client must use
-`http://dtk.io/...` too, not the Service name, or the issuer won't match.
-`dtk.io` normally exists only in your desktop's `/etc/hosts`; a CoreDNS rewrite
-makes it resolve, inside the cluster, to the gateway's Service. This is exactly
-what the `istio` add-on does when you install it it adds a rewrite to the CoreDNS
-ConfigMap to resolve `dtk.io` to the istio Gateway:
+`https://dtk.io/...` too, not the Service name, or the issuer won't match. It
+must also trust the gateway's CA (ConfigMap `kube-public/dtk-ca`). `dtk.io`
+normally exists only in your desktop's `/etc/hosts`; a CoreDNS rewrite makes it
+resolve, inside the cluster, to the gateway's Service. The `istio` add-on sets
+this up, in ConfigMap `kube-system/coredns-custom`:
 
-```
+```shell
 rewrite name exact dtk.io dtk-gateway-istio.istio-ingress.svc.cluster.local
 ```
 
@@ -112,7 +115,7 @@ resolve to the gateway Service's cluster IP:
 
 ```shell
 getent hosts dtk.io
-wget -qO- http://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration
+wget -qO- http://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration   # http: no CA needed
 ```
 
 ## How it works
@@ -123,7 +126,7 @@ Here are the components installed into the cluster by the add-on:
 |------------|-------|
 | Deployment | Image `ghcr.io/navikt/mock-oauth2-server` (version pinned in `install`), port 8080, `/isalive` probes, non-root with a read-only root filesystem. The namespace enforces Pod Security `restricted`. |
 | Service    | `ClusterIP`, port 8080 |
-| HTTPRoute  | `PathPrefix /mock-oauth2-server` on `dtk-gateway`, listener `http`, **no path rewrite** |
+| HTTPRoute  | `PathPrefix /mock-oauth2-server` on `dtk-gateway`, both listeners, **no path rewrite** |
 
 ### Why there's no path rewrite
 
@@ -132,7 +135,7 @@ as it receives it; it doesn't support a forwarded-prefix header. The issuer ID
 is everything in the path before the endpoint name, and may contain slashes. So,
 with the prefix passed through,
 `/mock-oauth2-server/kube-term/.well-known/openid-configuration` results in
-issuer `http://dtk.io/mock-oauth2-server/kube-term`, and every endpoint it
+issuer `https://dtk.io/mock-oauth2-server/kube-term`, and every endpoint it
 advertises stays under the prefix the route matches. Endpoints are matched by
 the end of the path, the login form posts back to its own URL, and the page's
 CSS is inline, so nothing assumes the server sits at `/`.

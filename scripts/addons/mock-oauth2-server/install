@@ -3,7 +3,7 @@
 # Installs navikt/mock-oauth2-server, a scriptable OAuth2 / OpenID Connect
 # server for testing, and publishes it on the cluster Gateway at:
 #
-#   http://dtk.io/mock-oauth2-server/<issuer-id>
+#   https://dtk.io/mock-oauth2-server/<issuer-id>   (and http://)
 #
 # No configuration file: the server starts with its built-in defaults, which
 # include an interactive login page where you type a user name and, optionally,

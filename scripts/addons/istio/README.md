@@ -13,7 +13,7 @@ It then creates a `GatewayClass` called `istio` and one `Gateway` called
 | Listener | Port | Notes |
 |----------|------|-------|
 | `http`   | 80   | Routes from all namespaces |
-| `https`  | 443  | Routes from all namespaces; TLS terminated with a self-signed certificate (see below) |
+| `https`  | 443  | Routes from all namespaces; TLS terminated with a certificate from a private CA (see below) |
 
 Like the `nginx-gateway-fabric` add-on, the gateway proxy runs on the
 **controller node** and binds **host ports 80 and 443** there, behind a
@@ -106,8 +106,8 @@ kubectl apply -f scripts/addons/istio/example.yaml
 With `/etc/hosts` mapping the controller node to `dtk.io`:
 
 ```shell
-curl dtk.io/gw-test             # hello, world
-curl -k https://dtk.io/gw-test  # hello, world (self-signed certificate)
+curl dtk.io/gw-test                                                 # hello, world
+curl --cacert generated/dtk-ca/ca.crt https://dtk.io/gw-test        # hello, world
 ```
 
 Gateway access logs (enabled by `meshConfig.accessLogFile` in `values-istiod.yaml`):
@@ -145,12 +145,59 @@ add-on explicit.
 
 ### TLS certificate
 
-The installer creates `dtk-gateway-tls` once with `openssl`: self-signed, valid
-10 years, for `dtk.io`, the controller's host name and its IP. It leaves an
-existing Secret alone, so you can replace it, for example with a cert-manager
-`Certificate` from the `cert-manager` add-on's `dtk-ca-issuer`. Without
-`openssl`, the installer skips it and the https listener reports
-`ResolvedRefs=False` until the Secret exists.
+The installer invokes script `gen-certs` which uses `openssl` to generate two
+objects used for TLS termination in the generated Gateway:
+
+| File | Purpose |
+|------|---------|
+| `generated/dtk-ca/ca.crt`, `ca.key` | A private CA, "dtk.io gateway CA" (ECDSA P-256, 10 years). Created once and shared by all your clusters, so you import it into your browser only once. |
+| `generated/<cluster>/cert/dtk-gateway/tls.crt`, `tls.key` | The https listener's certificate, signed by that CA (397 days), for `dtk.io`, `*.dtk.io`, the controller's host name and its IP. |
+
+When the add-on is installed, the server certificate is reissued only if it's
+missing, has different names, wasn't signed by the current CA, or expires within
+30 days. Then the installer applies:
+
+- Secret `<gateway-namespace>/dtk-gateway-tls` from those files.
+- ConfigMap `kube-public/dtk-ca` with key `ca.crt` being the CA certificate
+  only, for workloads that call `https://dtk.io/...` and must trust it. Pods
+  can't mount a ConfigMap from another namespace, so copy it where needed:
+
+  ```shell
+  kubectl -n kube-public get configmap dtk-ca -o jsonpath='{.data.ca\.crt}' |\
+    kubectl -n <namespace> create configmap <name> --from-file=ca.crt=/dev/stdin
+  ```
+
+Because the installer re-applies the Secret on each run, use a different Secret
+name (and change the listener) if you want to bring your own certificate.
+
+Without `openssl`, the installer skips all of this and the https listener
+reports `ResolvedRefs=False` until the Secret exists.
+
+### Trusting the CA in Firefox
+
+Settings → Privacy & Security → Certificates → View Certificates → Authorities →
+Import, choose `generated/dtk-ca/ca.crt`, and tick "Trust this CA to identify
+websites". Then `https://dtk.io/...` loads without a warning. To undo, delete
+"dtk.io gateway CA" (under "desktop-kubernetes") from the same list.
+
+The CA can sign a certificate for any name, and its key is a plain file in
+`generated/dtk-ca`. Treat it like any other key on your desktop, or remove the
+CA from Firefox when you're done testing.
+
+### dtk.io inside the cluster
+
+`dtk.io` normally exists only in your desktop's `/etc/hosts`. The installer
+writes ConfigMap `kube-system/coredns-custom` with a CoreDNS rewrite, so inside
+the cluster `dtk.io` resolves to the gateway's Service and pods reach
+`http(s)://dtk.io/...` exactly as browsers do (an OIDC client needs this: the
+issuer URL must be identical everywhere). The `coredns` add-on imports
+`/etc/coredns/custom/*.override` from that optional ConfigMap; the `coredns`
+ConfigMap itself stays owned by Helm. Check from any pod. The getent command
+should return the ClusterIP of dtk-gateway-istio:
+
+```shell
+getent hosts dtk.io
+```
 
 ### Pod Security
 
@@ -167,5 +214,5 @@ traffic reaches the sidecar. Istio's guidance is to set Cilium's
 
 ### istiod resources
 
-Are reduced from the chart defaults (500m CPU / 2Gi memory requested, with an
-HPA) to 100m / 256Mi with a 1Gi limit and no HPA.
+Pod resources are reduced from the chart defaults (500m CPU / 2Gi memory
+requested, with an HPA) to 100m / 256Mi with a 1Gi limit and no HPA.

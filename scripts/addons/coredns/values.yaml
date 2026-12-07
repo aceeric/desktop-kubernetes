@@ -7,6 +7,11 @@ serviceAccount:
   create: true
   name: coredns
 
+# The import plugin below allows additional configuration owned by other add-ons
+# (e.g. istio's dtk.io rewrite), from the optional ConfigMap coredns-custom
+# mounted below. Keys must end in .override. The reload plugin notices changes
+# to imported files.
+
 servers:
 - zones:
   - zone: .
@@ -39,13 +44,12 @@ servers:
   - name: reload
   - name: loadbalance
 
-# this is used by the istio addon to patch a rewrite directive
-# into the CoreDNS Core file.
 extraVolumes:
 - name: custom
   configMap:
     name: coredns-custom
     optional: true
+
 extraVolumeMounts:
 - name: custom
   mountPath: /etc/coredns/custom

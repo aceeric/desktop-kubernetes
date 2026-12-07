@@ -100,6 +100,10 @@ spec:
 #   /mock-oauth2-server/kube-term/.well-known/openid-configuration
 # advertises issuer http://dtk.io/mock-oauth2-server/kube-term, and every
 # endpoint it lists stays under the prefix this route matches.
+#
+# No sectionName: the route attaches to both listeners. Over https the gateway
+# sends X-Forwarded-Proto: https and the server advertises https URLs, so
+# http://dtk.io/... and https://dtk.io/... are two different issuers.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -113,7 +117,6 @@ spec:
       kind: Gateway
       name: dtk-gateway
       namespace: GWNAMESPACE
-      sectionName: http
   rules:
     - matches:
         - path:
