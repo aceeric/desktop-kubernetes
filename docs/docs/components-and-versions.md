@@ -51,22 +51,24 @@ To install different add-on versions change the version in the `scripts/addons` 
 
 | Add-on                              | Chart Version | Note |
 |-|-|-|
-| Calico networking (Tigera Operator) | v3.32.1 ||
-| Cert Manager                        | v1.21.1 ||
-| Cilium networking                   | 1.19.6  ||
-| CoreDNS                             | 1.47.0  ||
-| External DNS                        | 1.20.0  ||
-| Headlamp                            | 0.44.0  |(2)|
+| Calico networking (Tigera Operator) | v3.33.1 ||
+| Cert Manager                        | v1.21.3 ||
+| Cilium networking                   | 1.20.5  ||
+| CoreDNS                             | 1.50.8  ||
+| External DNS                        | 1.24.0  ||
+| Headlamp                            | 0.46.0  |(2)|
 | Ingress NGINX Controller            | 4.14.1  |(1)|
-| Kube Prometheus Stack               | 88.3.0 ||
+| Istio                               | 1.30.9  ||
+| Kube Prometheus Stack               | 94.5.0 ||
 | Kubernetes Dashboard                | 7.14.0  |(1)|
-| Metrics Server                      | 3.13.1  ||
+| Metrics Server                      | 3.14.0  ||
+| Mock Oauth2 Server                  | 7.0.2   ||
 | NFS Subdir External Provisioner     | 4.0.18  ||
-| Nginx Gateway Fabric                | 2.6.7   ||
-| Ociregistry                         | 1.16.0  |(2)|
-| OpenEBS Local PV Provisioner        | 4.5.1   ||
+| Nginx Gateway Fabric                | 2.9.1   ||
+| Ociregistry                         | 2.3.0   |(2)|
+| OpenEBS Local PV Provisioner        | 4.6.1   ||
 | Vcluster                            | 0.36.1  ||
 
 Notes:
 1. Deprecated
-2. Requires Gateway API CRDs (installed by Nginx Gateway Fabric add-on)
+2. Requires Gateway API CRDs (installed by Nginx Gateway Fabric or Istio add-on)
