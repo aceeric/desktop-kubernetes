@@ -1,26 +1,19 @@
-# Applied by ./install after substituting GWNAMESPACE.
+# Gateway for tls: none.
 #
-# istiod also creates GatewayClass "istio" on its own if it doesn't exist, and
-# never modifies one that does; creating it here makes the add-on explicit and
-# avoids a race with the Gateway below.
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: GatewayClass
-metadata:
-  name: istio
-spec:
-  controllerName: istio.io/gateway-controller
-  description: The default Istio GatewayClass
----
-# - The proxy runs on the controller node and binds host ports 80 and 443
+# Plain HTTP on port 80 only. No certificates.
+#
+# Options for the generated Deployment and Service:
+# - The proxy runs on the controller node and binds the listeners' ports as
+#   host ports
 # - The Service is ClusterIP (no LoadBalancer)
 # - Rolling updates stop the old pod first: a new pod can't schedule while
 #   the old one holds the host ports on the only allowed node
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: dtk-gateway-options
-  namespace: GWNAMESPACE
+  namespace: istio-ingress
 data:
   service: |
     spec:
@@ -41,15 +34,12 @@ data:
             - containerPort: 80
               hostPort: 80
               protocol: TCP
-            - containerPort: 443
-              hostPort: 443
-              protocol: TCP
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: dtk-gateway
-  namespace: GWNAMESPACE
+  namespace: istio-ingress
 spec:
   gatewayClassName: istio
   infrastructure:
@@ -61,18 +51,6 @@ spec:
   - name: http
     protocol: HTTP
     port: 80
-    allowedRoutes:
-      namespaces:
-        from: All
-  - name: https
-    protocol: HTTPS
-    port: 443
-    tls:
-      mode: Terminate
-      certificateRefs:
-      - kind: Secret
-        group: ""
-        name: dtk-gateway-tls
     allowedRoutes:
       namespaces:
         from: All

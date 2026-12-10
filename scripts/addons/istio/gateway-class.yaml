@@ -1,0 +1,12 @@
+# Applied by ./install in every TLS mode.
+#
+# istiod also creates GatewayClass "istio" on its own if it doesn't exist, and
+# never modifies one that does; creating it here makes the add-on explicit and
+# avoids a race with the Gateway.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: istio
+spec:
+  controllerName: istio.io/gateway-controller
+  description: The default Istio GatewayClass

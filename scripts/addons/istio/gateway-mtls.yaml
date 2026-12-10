@@ -1,0 +1,112 @@
+# Gateway for tls: mtls.
+#
+# Like 1way, plus mutual TLS on port 443: the gateway requires a client
+# certificate signed by the add-on's CA (ConfigMap dtk-ca, key ca.crt, in this
+# namespace) and refuses the TLS handshake without one. Browsers then ask the
+# user to pick a certificate.
+#
+# Client certificate validation is configured for the whole Gateway
+# (spec.tls.frontend), per port, not per listener or host name: browsers may
+# reuse one connection for several host names covered by the same
+# certificate, which would get around a per-host-name requirement. Different
+# ports never share a connection.
+#
+# Port 8443 ("https-no-client-cert") is exempted, for clients that have no
+# certificate: e.g. kube-term's front calling the IdP (mock-oauth2-server),
+# and the browser's visit to the IdP's login page. On the site, the IdP sits
+# behind a different entry point altogether.
+#
+# Options for the generated Deployment and Service:
+# - The proxy runs on the controller node and binds the listeners' ports as
+#   host ports
+# - The Service is ClusterIP (no LoadBalancer)
+# - Rolling updates stop the old pod first: a new pod can't schedule while
+#   the old one holds the host ports on the only allowed node
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dtk-gateway-options
+  namespace: istio-ingress
+data:
+  service: |
+    spec:
+      type: ClusterIP
+  deployment: |
+    spec:
+      strategy:
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
+      template:
+        spec:
+          nodeSelector:
+            node-role.kubernetes.io/controller: ""
+          containers:
+          - name: istio-proxy
+            ports:
+            - containerPort: 80
+              hostPort: 80
+              protocol: TCP
+            - containerPort: 443
+              hostPort: 443
+              protocol: TCP
+            - containerPort: 8443
+              hostPort: 8443
+              protocol: TCP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: dtk-gateway
+  namespace: istio-ingress
+spec:
+  gatewayClassName: istio
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: dtk-gateway-options
+  tls:
+    frontend:
+      default:
+        validation:
+          mode: AllowValidOnly
+          caCertificateRefs:
+          - group: ""
+            kind: ConfigMap
+            name: dtk-ca
+      perPort:
+      - port: 8443
+        tls: {}
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: dtk-gateway-tls
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-no-client-cert
+    protocol: HTTPS
+    port: 8443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: dtk-gateway-tls
+    allowedRoutes:
+      namespaces:
+        from: All

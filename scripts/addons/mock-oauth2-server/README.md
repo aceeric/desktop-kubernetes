@@ -5,7 +5,7 @@ Connect server for testing, in namespace `mock-oauth2-server`, and publishes it
 on the cluster Gateway:
 
 ```
-https://dtk.io/mock-oauth2-server/<issuer-id>
+https://dtk.io:8443/mock-oauth2-server/<issuer-id>
 ```
 
 It runs _without a configuration file_. The server's built-in defaults include
@@ -44,17 +44,22 @@ for `kube-term`:
 
 | Value         | Description |
 |---------------|-------------|
-| Issuer        | `https://dtk.io/mock-oauth2-server/kube-term`                                        |
-| Discovery     | `https://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration`       |
+| Issuer        | `https://dtk.io:8443/mock-oauth2-server/kube-term`                                        |
+| Discovery     | `https://dtk.io:8443/mock-oauth2-server/kube-term/.well-known/openid-configuration`       |
 | Client ID     | Anything, e.g. `kube-term` (the ID token's `aud` is always the requesting client ID) |
 | Client secret | Anything: secrets aren't checked                                                     |
 | Redirect URIs | Anything: not checked                                                                |
 
 > The issuer must be identical everywhere: The server builds it from the
 > request's Host header and scheme (the gateway's `X-Forwarded-Proto`), so
-> `http://dtk.io/...` and `https://dtk.io/...` are different issuers, and so is
-> the Service's in-cluster name. The route answers on both listeners; pick one
-> scheme and use it from both the browser and the cluster. Over https, clients
+> `http://dtk.io/...`, `https://dtk.io/...` and `https://dtk.io:8443/...` are
+> different issuers, and so is the Service's in-cluster name. The route answers
+> on every listener of the istio add-on's Gateway; pick one URL and use it from
+> both the browser and the cluster. With the add-on's `tls: 1way` or `mtls`, use
+> port **8443** (`https://dtk.io:8443/...`): it never asks for a client
+> certificate, so in-cluster clients like kube-term's front can call it in
+> either mode, and the issuer stays the same when you switch between them. With
+> `tls: none`, use `http://dtk.io/...`. Over https, clients
 > in the cluster must trust the gateway's CA (ConfigMap `kube-public/dtk-ca`,
 > see the `istio` add-on).
 
@@ -62,18 +67,18 @@ for `kube-term`:
 
 ```shell
 kubectl -n mock-oauth2-server get po,svc,httproute
-curl -s --cacert generated/dtk-ca/ca.crt https://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration |\
+curl -s --cacert generated/dtk-ca/ca.crt https://dtk.io:8443/mock-oauth2-server/kube-term/.well-known/openid-configuration |\
   jq '{issuer, authorization_endpoint, token_endpoint, jwks_uri}'
 ```
 
-Every URL in the output should start with `https://dtk.io/mock-oauth2-server/kube-term`.
+Every URL in the output should start with `https://dtk.io:8443/mock-oauth2-server/kube-term`.
 
 ### Log in by hand with the debugger
 
 The server has a built-in OIDC client for manual testing. Browse to:
 
 ```
-https://dtk.io/mock-oauth2-server/kube-term/debugger
+https://dtk.io:8443/mock-oauth2-server/kube-term/debugger
 ```
 
 1. Leave the defaults (client `debugger`, scope `openid somescope`) and submit.
@@ -126,7 +131,7 @@ Here are the components installed into the cluster by the add-on:
 |------------|-------|
 | Deployment | Image `ghcr.io/navikt/mock-oauth2-server` (version pinned in `install`), port 8080, `/isalive` probes, non-root with a read-only root filesystem. The namespace enforces Pod Security `restricted`. |
 | Service    | `ClusterIP`, port 8080 |
-| HTTPRoute  | `PathPrefix /mock-oauth2-server` on `dtk-gateway`, both listeners, **no path rewrite** |
+| HTTPRoute  | `PathPrefix /mock-oauth2-server` on `dtk-gateway`, every listener, **no path rewrite** |
 
 ### Why there's no path rewrite
 
@@ -135,7 +140,7 @@ as it receives it; it doesn't support a forwarded-prefix header. The issuer ID
 is everything in the path before the endpoint name, and may contain slashes. So,
 with the prefix passed through,
 `/mock-oauth2-server/kube-term/.well-known/openid-configuration` results in
-issuer `https://dtk.io/mock-oauth2-server/kube-term`, and every endpoint it
+issuer `https://dtk.io:8443/mock-oauth2-server/kube-term`, and every endpoint it
 advertises stays under the prefix the route matches. Endpoints are matched by
 the end of the path, the login form posts back to its own URL, and the page's
 CSS is inline, so nothing assumes the server sits at `/`.

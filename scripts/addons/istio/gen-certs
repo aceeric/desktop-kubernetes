@@ -3,7 +3,8 @@
 # Generates the certificates for the gateway's https listener:
 #
 #   <ca-dir>/ca.crt, ca.key     A private CA ("dtk.io gateway CA"), created once
-#                               and then kept. Import ca.crt into your browser.
+#                               and then kept. Import ca.crt into your browser to browse to
+#                               cluster workloads with the workload certs verified.
 #   <cert-dir>/tls.crt, tls.key A server certificate signed by that CA, for the
 #                               given subject alternative names.
 #
@@ -12,10 +13,9 @@
 #   <san> is an openssl subjectAltName value, e.g.
 #   "DNS:dtk.io,DNS:*.dtk.io,DNS:controller,IP:192.168.122.10"
 #
-# The server certificate is (re)issued when it's missing, wasn't issued by the
-# CA in <ca-dir>, has different names, or expires within 30 days. Otherwise
-# nothing changes, so running this again is harmless. Prints "issued" on
-# stdout when it issued a new server certificate.
+# The server certificate is (re)issued when it's missing, has different names,
+# or expires within 30 days. Otherwise left untouched, so running this again is
+# harmless. Prints "issued" on stdout when it issued a new server certificate.
 #
 # Keys are ECDSA P-256. The CA is valid 10 years, server certificates 397 days
 # (the most browsers accept from public CAs; a CA you import yourself isn't
@@ -34,7 +34,8 @@ trap 'rm -rf "$tmp"' EXIT
 
 # A complete config, so the system's openssl.cnf can't add or clash with
 # extensions.
-cat >"$tmp/openssl.cnf" <<EOF
+
+cat <<EOF > "$tmp/openssl.cnf"
 [req]
 distinguished_name = dn
 prompt             = no
@@ -53,34 +54,45 @@ authorityKeyIdentifier = keyid
 EOF
 
 if [[ ! -s "$ca_dir/ca.crt" || ! -s "$ca_dir/ca.key" ]]; then
-   openssl req -x509 -new -config "$tmp/openssl.cnf" -extensions ca_ext\
-     -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes\
-     -subj "/O=desktop-kubernetes/CN=dtk.io gateway CA" -days 3650\
-     -set_serial "0x$(openssl rand -hex 16)"\
-     -keyout "$ca_dir/ca.key" -out "$ca_dir/ca.crt" 2>/dev/null
-  chmod 644 "$ca_dir/ca.crt"
+  openssl req -x509\
+    -new\
+    -config "$tmp/openssl.cnf"\
+    -extensions ca_ext\
+    -newkey ec\
+    -pkeyopt ec_paramgen_curve:prime256v1\
+    -nodes\
+    -subj "/O=desktop-kubernetes/CN=dtk.io gateway CA"\
+    -days 3650\
+    -set_serial "0x$(openssl rand -hex 16)"\
+    -keyout "$ca_dir/ca.key"\
+    -out "$ca_dir/ca.crt" 2>/dev/null
   echo "created CA $ca_dir/ca.crt" >&2
 fi
 
-needs_cert() {
-  [[ -s "$cert_dir/tls.crt" && -s "$cert_dir/tls.key" ]] || return 0
-  [[ "$(cat "$cert_dir/tls.san" 2>/dev/null)" == "$san" ]] || return 0
-  openssl verify -CAfile "$ca_dir/ca.crt" "$cert_dir/tls.crt" &>/dev/null || return 0
-  openssl x509 -in "$cert_dir/tls.crt" -noout -checkend $((30 * 24 * 3600)) &>/dev/null || return 0
-  return 1
-}
+needs_cert=0
+if [[ ! -s "$cert_dir/tls.crt" || ! -s "$cert_dir/tls.key" ]]; then
+  needs_cert=1
+elif [[ "$(cat "$cert_dir/tls.san" 2>/dev/null)" != "$san" ]]; then
+  needs_cert=1
+elif ! openssl x509 -in "$cert_dir/tls.crt" -noout -checkend $((30 * 24 * 3600)) &>/dev/null; then
+  needs_cert=1
+fi
 
-if needs_cert; then
+if [[ $needs_cert -eq 1 ]]; then
   first_dns=$(tr ',' '\n' <<<"$san" | sed -n 's/^DNS://p' | head -1)
-   openssl req -new -config "$tmp/openssl.cnf"\
-     -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes\
-     -subj "/CN=${first_dns:-dtk.io}" -keyout "$tmp/tls.key" -out "$tmp/tls.csr" 2>/dev/null
-   openssl x509 -req -in "$tmp/tls.csr" -CA "$ca_dir/ca.crt" -CAkey "$ca_dir/ca.key"\
-     -set_serial "0x$(openssl rand -hex 16)" -days 397\
-     -extfile "$tmp/openssl.cnf" -extensions server_ext -out "$tmp/tls.crt" 2>/dev/null
-   mv "$tmp/tls.key" "$cert_dir/tls.key"
-   mv "$tmp/tls.crt" "$cert_dir/tls.crt"
-   printf '%s' "$san" >"$cert_dir/tls.san"
+
+  openssl req -new -config "$tmp/openssl.cnf"\
+    -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes\
+    -subj "/CN=${first_dns:-dtk.io}" -keyout "$tmp/tls.key" -out "$tmp/tls.csr" 2>/dev/null
+
+  openssl x509 -req -in "$tmp/tls.csr" -CA "$ca_dir/ca.crt" -CAkey "$ca_dir/ca.key"\
+    -set_serial "0x$(openssl rand -hex 16)" -days 397\
+    -extfile "$tmp/openssl.cnf" -extensions server_ext -out "$tmp/tls.crt" 2>/dev/null
+
+  mv "$tmp/tls.key" "$cert_dir/tls.key"
+  mv "$tmp/tls.crt" "$cert_dir/tls.crt"
+
+  printf '%s' "$san" >"$cert_dir/tls.san"
   echo "issued server certificate $cert_dir/tls.crt for $san" >&2
   echo issued
 fi

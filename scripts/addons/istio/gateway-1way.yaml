@@ -1,0 +1,93 @@
+# Gateway for tls: 1way.
+#
+# HTTP on 80, and TLS terminated with the add-on's server certificate on 443
+# and 8443. Clients verify the gateway; the gateway doesn't ask clients for a
+# certificate.
+#
+# 8443 ("https-no-client-cert") is the same as 443 in this mode. It exists so
+# that URLs on it stay the same when you switch to tls: mtls, where it stays
+# open to clients without a certificate (see gateway-mtls.yaml). Use it for
+# endpoints in-cluster clients must reach, e.g. the IdP.
+#
+# Options for the generated Deployment and Service:
+# - The proxy runs on the controller node and binds the listeners' ports as
+#   host ports
+# - The Service is ClusterIP (no LoadBalancer)
+# - Rolling updates stop the old pod first: a new pod can't schedule while
+#   the old one holds the host ports on the only allowed node
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dtk-gateway-options
+  namespace: istio-ingress
+data:
+  service: |
+    spec:
+      type: ClusterIP
+  deployment: |
+    spec:
+      strategy:
+        rollingUpdate:
+          maxSurge: 0
+          maxUnavailable: 1
+      template:
+        spec:
+          nodeSelector:
+            node-role.kubernetes.io/controller: ""
+          containers:
+          - name: istio-proxy
+            ports:
+            - containerPort: 80
+              hostPort: 80
+              protocol: TCP
+            - containerPort: 443
+              hostPort: 443
+              protocol: TCP
+            - containerPort: 8443
+              hostPort: 8443
+              protocol: TCP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: dtk-gateway
+  namespace: istio-ingress
+spec:
+  gatewayClassName: istio
+  infrastructure:
+    parametersRef:
+      group: ""
+      kind: ConfigMap
+      name: dtk-gateway-options
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: dtk-gateway-tls
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-no-client-cert
+    protocol: HTTPS
+    port: 8443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: dtk-gateway-tls
+    allowedRoutes:
+      namespaces:
+        from: All

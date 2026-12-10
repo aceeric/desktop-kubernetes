@@ -1,6 +1,6 @@
 # INP
 
-1. OCM
+1. CLUSTER-HOST ADDON (etc/hosts)
 
 # TODO
 

@@ -12,30 +12,31 @@ addons:
     comment: Deprecated
   - name: nginx-gateway-fabric
     enabled: false
-    comment: Open source version does not support OIDC integration
+    comment: Installs a Gateway in nginx-gateway namespace
   - name: istio
     enabled: true
-    comment: Prefer for OIDC support
+    comment: The default. Installs a Gateway in istio-ingress namespace
   - name: cert-manager
     enabled: true
   - name: external-dns
     enabled: false
   - name: kube-prometheus-stack
     enabled: true
+    comment: Requires metrics-server
   - name: mock-oauth2-server
     enabled: false
-    comment: For OIDC testing
+    comment: For OIDC testing. Requires a Gateway (creates an HTTPRoute)
     gateway-namespace: istio-ingress
   - name: ociregistry
     enabled: false
     image-path:
     containerd-mirror-enabled: false
     gateway-namespace: istio-ingress
-    comment: Requires istio (expects HTTPRoute)
+    comment: Requires a Gateway (creates an HTTPRoute)
   - name: headlamp
     enabled: true
     gateway-namespace: istio-ingress
-    comment: Requires istio (expects HTTPRoute)
+    comment: Requires a Gateway (creates an HTTPRoute)
   - name: kubernetes-dashboard
     enabled: false
     comment: Deprecated

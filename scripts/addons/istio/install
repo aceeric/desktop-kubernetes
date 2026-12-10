@@ -4,22 +4,41 @@
 # creates:
 #
 #   - GatewayClass "istio"
-#   - Gateway "dtk-gateway" with listeners on 80 (http) and 443 (https), for
-#     all cluster workloads
+#   - Gateway "dtk-gateway" for all cluster workloads, with listeners that
+#     depend on the TLS mode (below)
 #
 # Like the nginx-gateway-fabric add-on, the gateway proxy runs on the
-# controller node and binds host ports 80 and 443 there, behind a ClusterIP
-# Service. See README.md.
+# controller node and binds the listeners' ports as host ports there, behind a
+# ClusterIP Service. See README.md.
 #
-# Optional config.yaml setting (default shown):
+# Optional config.yaml settings (defaults shown):
 #
+#   addons:
 #   - name: istio
 #     enabled: true
-#     gateway-namespace: istio-ingress
+#     tls: none
+#
+# The TLS functionality is to simulate a corp PKI environment where you'd have a
+# PKI-office issued cert loaded in your browser, CA at the OS level, and all
+# corp services would present CA-signed NPE certs your browser would expect and
+# complain about if not presented. All the TLS stuff is completely optional. But
+# having the full TLS support in the gateway allows testing common on-site use
+# cases.
+#
+# tls values and what they mean:
+#
+#   none   Listener "http" on 80 only (gateway-none.yaml)
+#   1way   Adds listener "https" on 443 and "https-no-client-cert" on 8443,
+#          TLS terminated with a server certificate from the add-on's CA
+#          (gateway-1way.yaml)
+#   mtls   Adds 443, requires a client certificate from that CA
+#          (gateway-mtls.yaml); 8443 doesn't require CA.
 #
 # Also:
-#   - generates a private CA and a server certificate for the https listener
-#     (gen-certs; see README.md)
+#
+#   - 1way, mtls: generates a private CA and a server certificate (gen-certs),
+#     and publishes the CA certificate as ConfigMap kube-public/dtk-ca
+#   - mtls: issues a client certificate for your browser (gen-client-cert)
 #   - makes dtk.io resolve, inside the cluster, to the gateway's Service with a
 #     CoreDNS rewrite in ConfigMap kube-system/coredns-custom (needs the
 #     coredns add-on's "import" of that ConfigMap)
@@ -39,7 +58,20 @@ for chart in base istiod; do
 done
 
 admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
-gw_ns=$(yq '(.addons[] | select(.name == "istio") | .["gateway-namespace"]) // "istio-ingress"' $config)
+
+# validate tls mode
+
+tls_mode=$(yq '(.addons[] | select(.name == "istio") | .tls) // "none"' $config)
+case "$tls_mode" in
+  none|1way|mtls)
+    ;;
+  *)
+    echo "istio: invalid tls '$tls_mode' in $config (expected none, 1way or mtls)" >&2;
+    exit 1
+    ;;
+esac
+
+# install CRDs
 
 if ! kubectl --kubeconfig $admin_kubeconfig api-resources | grep -q gateway.networking.k8s.io; then
   echo "installing gateway api crds"
@@ -54,6 +86,8 @@ if ! kubectl --kubeconfig $admin_kubeconfig api-resources | grep -q gateway.netw
   done
 fi
 
+# two charts
+
 helm upgrade --install istio-base $DTKBASE/binaries/istio-base-$CHART_VER.tgz\
   --namespace istio-system\
   --create-namespace\
@@ -67,61 +101,76 @@ helm upgrade --install istiod $DTKBASE/binaries/istio-istiod-$CHART_VER.tgz\
   --values $script_dir/values-istiod.yaml\
   --wait
 
-kubectl --kubeconfig $admin_kubeconfig create namespace $gw_ns --dry-run=client -o yaml |\
-  kubectl --kubeconfig $admin_kubeconfig apply -f -
+kubectl --kubeconfig $admin_kubeconfig create namespace istio-ingress
 
-# Certificates for the 443 listener (see README.md, "TLS certificate"):
+# Certificates for the https listeners:
 #
-#   $DTKBASE/generated/dtk-ca/ca.crt     private CA shared by all your clusters;
-#                                        import it into your browser once
-#   <cluster>/cert/dtk-gateway/tls.crt   server certificate for dtk.io, *.dtk.io,
-#                                        the controller's name and IP
-#
-# gen-certs keeps both, and reissues the server certificate only when needed.
-# The Secret is applied from the files every time, so an older self-signed
-# dtk-gateway-tls is replaced. Istio picks up Secret changes without restarts.
-if command -v openssl &>/dev/null; then
+# - $DTKBASE/generated/dtk-ca/ca.crt                       private CA shared by all clusters
+# - $DTKBASE/generated/<cluster>/cert/dtk-gateway/tls.crt  server cert for dtk.io, *.dtk.io, &
+#                                                          controller host name and IP
+#   $DTKBASE/generated/dtk-ca/client/*                     mtls-only: import into your browser
+
+if [[ $tls_mode != none ]]; then
   ca_dir=$DTKBASE/generated/dtk-ca
   cert_dir=$(dirname "$(dirname "$admin_kubeconfig")")/cert/dtk-gateway
   controller_hostname=$(yq .vms[0].name $config)
   virt=$(yq .virt $config)
   controller_ip=$(xec $virt/get-vm-ip $controller_hostname 2>/dev/null || true)
-  san="DNS:dtk.io,DNS:*.dtk.io"
-  [[ -n "$controller_hostname" && "$controller_hostname" != "null" ]] && san="$san,DNS:$controller_hostname"
-  [[ -n "$controller_ip" ]] && san="$san,IP:$controller_ip"
+
+  san="DNS:dtk.io,DNS:*.dtk.io,DNS:$controller_hostname,IP:$controller_ip"
   $script_dir/gen-certs "$ca_dir" "$cert_dir" "$san" >/dev/null
 
-  kubectl --kubeconfig $admin_kubeconfig -n $gw_ns create secret tls dtk-gateway-tls\
+  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress create secret tls dtk-gateway-tls\
     --cert=$cert_dir/tls.crt --key=$cert_dir/tls.key --dry-run=client -o yaml |\
     kubectl --kubeconfig $admin_kubeconfig apply -f -
 
-  # Publish the CA certificate (not the key) for workloads that call
-  # https://dtk.io/... and must trust it, e.g. an OIDC client. kube-public is
-  # readable by every authenticated user; copy the ConfigMap into the
-  # namespace where it's needed (pods can't mount across namespaces).
+  # Publish the CA certificate for workloads that call https://dtk.io/... and
+  # must trust it, e.g. an OIDC client. kube-public is readable by every
+  # authenticated user; copy the ConfigMap into the namespace where it's needed
+  # (pods can't mount across namespaces).
+
   kubectl --kubeconfig $admin_kubeconfig -n kube-public create configmap dtk-ca\
     --from-file=ca.crt=$ca_dir/ca.crt --dry-run=client -o yaml |\
     kubectl --kubeconfig $admin_kubeconfig apply -f -
+
   echo "gateway CA: $ca_dir/ca.crt (import into your browser; in-cluster: configmap kube-public/dtk-ca)"
-else
-  echo "openssl not found: the https listener will report ResolvedRefs=False until"\
-       "you create secret $gw_ns/dtk-gateway-tls"
 fi
 
-sed "s|GWNAMESPACE|$gw_ns|g" $script_dir/gateway-template.yaml |\
-  kubectl --kubeconfig $admin_kubeconfig apply -f -
+if [[ $tls_mode == mtls ]]; then
+  # The CA that client certificates must chain to, referenced by the Gateway's
+  # spec.tls.frontend. Same CA as the server certificate, for simplicity; on
+  # the site this would be the PKI office's CA bundle.
+  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress create configmap dtk-ca\
+    --from-file=ca.crt=$ca_dir/ca.crt --dry-run=client -o yaml |\
+    kubectl --kubeconfig $admin_kubeconfig apply -f -
 
-echo "waiting for gateway $gw_ns/dtk-gateway to be programmed"
-kubectl --kubeconfig $admin_kubeconfig -n $gw_ns wait gateway/dtk-gateway\
+  # A client certificate for your browser. The .p12 password is "dtk" (Firefox
+  # won't import a PKCS#12 file with an empty password).
+  client_dir=$ca_dir/client
+  $script_dir/gen-client-cert "$ca_dir" "$client_dir" dtk-user dtk >/dev/null
+  echo "client certificate: $client_dir/dtk-user.p12 (password: dtk; import into your browser under Your Certificates)"
+fi
+
+kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-class.yaml
+kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-$tls_mode.yaml
+
+echo "gateway istio-ingress/dtk-gateway: tls: $tls_mode"
+
+echo "waiting for gateway istio-ingress/dtk-gateway to be programmed"
+kubectl --kubeconfig $admin_kubeconfig -n istio-ingress wait gateway/dtk-gateway\
   --for=condition=Programmed --timeout=300s
 
-# Make dtk.io resolve inside the cluster to the gateway's Service, so pods
-# reach http(s)://dtk.io/... exactly as browsers do (OIDC issuer URLs must
-# match). The coredns add-on imports /etc/coredns/custom/*.override from the
-# optional ConfigMap kube-system/coredns-custom, which this add-on owns; the
-# coredns ConfigMap itself stays Helm's. CoreDNS reloads within a minute or
-# two (kubelet volume sync, then the reload plugin). Idempotent.
+# The logic below works in tandem with the coredns addon - which supports
+# importing additional directives from a ConfigMap. Specifially: the coredns
+# add-on imports /etc/coredns/custom/*.override from an optional ConfigMap
+# "coredns-custom" it mounts from the kube-system namespace, which this add-on
+# creates.
+#
+# The effect is to make dtk.io resolve inside the cluster to the gateway's
+# Service, so pods reach http(s)://dtk.io/... without requiring an
+# cluster-external DNS to do that. This was added to support the mock OIDC
+# add-on but is generally useful for other reasons.
 
 kubectl --kubeconfig $admin_kubeconfig -n kube-system create configmap coredns-custom\
-  --from-literal=dtk-gateway.override="rewrite name exact dtk.io dtk-gateway-istio.$gw_ns.svc.cluster.local"\
+  --from-literal=dtk-gateway.override="rewrite name exact dtk.io dtk-gateway-istio.istio-ingress.svc.cluster.local"\
   --dry-run=client -o yaml | kubectl --kubeconfig $admin_kubeconfig apply -f -
