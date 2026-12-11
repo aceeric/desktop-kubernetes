@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#
+# Runs a command until it succeeds, for things that take a moment to become
+# usable (e.g. an admission webhook right after its Helm install).
+#
+# Usage: xec retry <tries> <seconds-between> <command> [args...]
+#
+# Exits 0 as soon as the command succeeds; after the last failed try, prints
+# a message and exits 1. The command's own output isn't suppressed.
+#
+
+tries=$1
+delay=$2
+shift 2
+
+for ((i = 1; ; i++)); do
+  "$@" && exit 0
+  if ((i >= tries)); then
+    echo "retry: gave up after $tries tries: $*" >&2
+    exit 1
+  fi
+  sleep "$delay"
+done

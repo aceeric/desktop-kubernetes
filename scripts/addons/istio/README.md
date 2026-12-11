@@ -15,7 +15,7 @@ namespaces:
 | Listener | Port | `tls: none` | `tls: 1way` | `tls: mtls` |
 |----------|------|-------------|-------------|-------------|
 | `http`   | 80   | yes | yes | yes |
-| `https`  | 443  | | TLS terminated with a certificate from a private CA | the same, and **the client must present a certificate from that CA** |
+| `https`  | 443  | | TLS terminated with a certificate from the desktop-kubernetes CA | the same, and **the client must present a certificate from that CA** |
 | `https-no-client-cert` | 8443 | | same as `https` | TLS without a client certificate |
 
 Port 8443 is for endpoints that clients without a certificate must reach: on
@@ -41,18 +41,28 @@ want host ports 80 on the controller, so enable only one):
 ```yaml
   - name: istio
     enabled: true
-    gateway-namespace: istio-ingress   # optional; this is the default
-    tls: none                          # optional: none (default), 1way or mtls
+    tls: none     # optional: none (default), 1way or mtls
+  - name: cert-manager
+    enabled: true # required with tls: 1way or mtls; must come BEFORE istio
 ```
 
-`gateway-namespace` is where the `Gateway`, its proxy and its TLS Secret live.
-Routes elsewhere reference the Gateway as `name: dtk-gateway` with `namespace:
-<gateway-namespace>`.
+The `Gateway`, its proxy and its TLS Secret are always in namespace
+`istio-ingress`. Routes elsewhere reference the Gateway as `name: dtk-gateway`,
+`namespace: istio-ingress`. (Add-ons that attach routes, such as headlamp and
+mock-oauth2-server, have their own `gateway-namespace` setting, because they
+also work with the nginx-gateway-fabric add-on's Gateway.)
+
+**`tls: 1way` and `tls: mtls` need the `cert-manager` add-on**, which provides
+the CA that issues the gateway's certificates (see "TLS" below). Add-ons install
+in `config.yaml` order, so list `cert-manager` before `istio`. With TLS on, the
+installer stops with an error if `cert-manager` isn't enabled in `config.yaml`,
+or if its ClusterIssuer `dtk-ca-issuer` doesn't exist or isn't Ready.
 
 `tls` selects `gateway-none.yaml`, `gateway-1way.yaml` or `gateway-mtls.yaml`.
 To change it on a running cluster, edit `config.yaml` and install the add-on
-again; it re-applies the Gateway, and `kubectl apply` removes listeners the new
-mode doesn't have. Workloads with routes must match the mode: a route to
+again (`./dtk install-addon istio`; the installer is safe to rerun); it
+re-applies the Gateway, and `kubectl apply` removes listeners the new mode
+doesn't have. Workloads with routes must match the mode: a route to
 listener `https` isn't accepted under `tls: none`.
 
 ## Switching an existing cluster from nginx-gateway-fabric
@@ -164,37 +174,22 @@ add-on explicit.
 
 ### TLS
 
-With `tls: 1way` or `mtls`, the installer invokes script `gen-certs` (and, for
-`mtls`, `gen-client-cert`), which use `openssl` to generate the objects used
-for TLS in the generated Gateway:
+All certificates come from the `cert-manager` add-on's ClusterIssuer
+`dtk-ca-issuer`, which signs with the desktop-kubernetes CA:
 
-| File | Purpose |
-|------|---------|
-| `generated/dtk-ca/ca.crt`, `ca.key` | A private CA, "dtk.io gateway CA" (ECDSA P-256, 10 years). Created once and shared by all your clusters, so you import it into your browser only once. |
-| `generated/<cluster>/cert/dtk-gateway/tls.crt`, `tls.key` | The https listeners' certificate, signed by that CA (397 days), for `dtk.io`, `*.dtk.io`, the controller's host name and its IP. |
-| `generated/dtk-ca/client/dtk-user.p12` (and `.crt`, `.key`) | `mtls` only: a client certificate for your browser, `CN=dtk-user`, signed by the same CA (397 days, client use only). The `.p12` password is `dtk`. |
+| What | Where | Notes |
+|------|-------|-------|
+| The CA | `generated/dtk-ca/ca.crt`, `ca.key` | Created by the cert-manager add-on with `openssl` the first time (or after you delete the files), then reused by every cluster and every rebuild: import `ca.crt` into your browser once. ECDSA P-256, 10 years, "dtk.io gateway CA". In-cluster: Secret `cert-manager/dtk-root-secret` and ConfigMap `kube-public/dtk-ca` (see the cert-manager add-on). |
+| The https listeners' certificate | Secret `istio-ingress/dtk-gateway-tls`, from Certificate `dtk-gateway-tls` (`certificate-gateway.yaml`) | For `dtk.io`, `*.dtk.io`, the controller's host name and its IP. cert-manager renews it (90-day lifetime); Istio picks up the new Secret without restarting anything. |
+| The client CA (`mtls` only) | ConfigMap `istio-ingress/dtk-ca` | The CA the gateway's certificate chains to, taken from the `ca.crt` cert-manager stores in `dtk-gateway-tls`. Referenced by the Gateway's `spec.tls.frontend`. |
+| Your browser's client certificate (`mtls` only) | `generated/dtk-ca/client/dtk-user.p12`, password `dtk`; Secret `istio-ingress/dtk-user-client-cert` from Certificate `dtk-user` (`certificate-client.yaml`) | `CN=dtk-user`, client use only, 397 days. cert-manager writes the `.p12` (`keystore.p12` in the Secret, profile `Modern2023`); the installer copies it to disk when the file is missing, older than 300 days, or older than the CA. Any certificate from the CA works with every cluster's gateway, so one import lasts across rebuilds until it expires. |
 
-When the add-on is installed, a certificate is reissued only if it's missing,
-wasn't signed by the current CA, or expires within 30 days (or, for the server
-certificate, has different names). Then the installer applies:
+The installer waits for each Certificate to be Ready before using it, and
+retries applying them for up to a minute: right after the cert-manager add-on
+finishes, its admission webhook can briefly reject new objects.
 
-- Secret `<gateway-namespace>/dtk-gateway-tls` from those files.
-- ConfigMap `kube-public/dtk-ca` with key `ca.crt` being the CA certificate
-  only, for workloads that call `https://dtk.io/...` and must trust it. Pods
-  can't mount a ConfigMap from another namespace, so copy it where needed:
-
-  ```shell
-  kubectl -n kube-public get configmap dtk-ca -o jsonpath='{.data.ca\.crt}' |\
-    kubectl -n <namespace> create configmap <name> --from-file=ca.crt=/dev/stdin
-  ```
-
-- `mtls` only: ConfigMap `<gateway-namespace>/dtk-ca`, the CA that client
-  certificates must chain to, referenced by the Gateway.
-
-Because the installer re-applies the Secret on each run, use a different Secret
-name (and change the listeners) if you want to bring your own certificate.
-
-With `tls: 1way` or `mtls`, the installer stops if `openssl` isn't installed.
+The Certificate owns `dtk-gateway-tls`, so to use a certificate of your own,
+give it another Secret name (and change the listeners).
 
 ### How mtls is configured
 
@@ -234,7 +229,8 @@ websites". Then `https://dtk.io/...` loads without a warning. To undo, delete
 Same dialog, tab **Your Certificates** → Import, choose
 `generated/dtk-ca/client/dtk-user.p12`, password `dtk`. On the next visit to
 `https://dtk.io/...`, Firefox asks which certificate to present; pick
-"dtk-user (desktop-kubernetes)" and tick "Remember this decision" if you like.
+"dtk-user" and tick "Remember this decision" if you like. Re-import only when
+the installer reports a new `.p12`.
 Without it, port 443 fails with a TLS error (Firefox:
 `SSL_ERROR_HANDSHAKE_FAILURE_ALERT` or similar), not an HTTP error page. To
 check from a shell:
@@ -245,10 +241,6 @@ curl --cacert generated/dtk-ca/ca.crt --cert-type P12 \
      --cert generated/dtk-ca/client/dtk-user.p12:dtk https://dtk.io/gw-test   # hello, world
 curl --cacert generated/dtk-ca/ca.crt https://dtk.io:8443/gw-test        # hello, world
 ```
-
-The CA can sign a certificate for any name, and its key is a plain file in
-`generated/dtk-ca`. Treat it like any other key on your desktop, or remove the
-CA from Firefox when you're done testing.
 
 ### dtk.io inside the cluster
 

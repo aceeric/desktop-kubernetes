@@ -34,11 +34,17 @@
 #   mtls   Adds 443, requires a client certificate from that CA
 #          (gateway-mtls.yaml); 8443 doesn't require CA.
 #
+# tls: 1way and mtls need the cert-manager add-on (enabled, and listed before
+# istio in config.yaml): its ClusterIssuer dtk-ca-issuer issues the
+# certificates. The installer checks both and stops with an error otherwise.
+#
 # Also:
 #
-#   - 1way, mtls: generates a private CA and a server certificate (gen-certs),
-#     and publishes the CA certificate as ConfigMap kube-public/dtk-ca
-#   - mtls: issues a client certificate for your browser (gen-client-cert)
+#   - 1way, mtls: a cert-manager Certificate for the https listeners
+#     (certificate-gateway.yaml -> Secret istio-ingress/dtk-gateway-tls)
+#   - mtls: the CA as ConfigMap istio-ingress/dtk-ca for client certificate
+#     validation, and a client certificate for your browser
+#     (certificate-client.yaml, copied to generated/dtk-ca/client/dtk-user.p12)
 #   - makes dtk.io resolve, inside the cluster, to the gateway's Service with a
 #     CoreDNS rewrite in ConfigMap kube-system/coredns-custom (needs the
 #     coredns add-on's "import" of that ConfigMap)
@@ -101,54 +107,72 @@ helm upgrade --install istiod $DTKBASE/binaries/istio-istiod-$CHART_VER.tgz\
   --values $script_dir/values-istiod.yaml\
   --wait
 
-kubectl --kubeconfig $admin_kubeconfig create namespace istio-ingress
+# Idempotent, so the add-on can be installed again (e.g. to change tls)
+kubectl --kubeconfig $admin_kubeconfig create namespace istio-ingress --dry-run=client -o yaml |\
+  kubectl --kubeconfig $admin_kubeconfig apply -f -
 
-# Certificates for the https listeners:
-#
-# - $DTKBASE/generated/dtk-ca/ca.crt                       private CA shared by all clusters
-# - $DTKBASE/generated/<cluster>/cert/dtk-gateway/tls.crt  server cert for dtk.io, *.dtk.io, &
-#                                                          controller host name and IP
-#   $DTKBASE/generated/dtk-ca/client/*                     mtls-only: import into your browser
+# Certificates for the https listeners, from the cert-manager add-on's
+# ClusterIssuer dtk-ca-issuer (the desktop-kubernetes CA,
+# $DTKBASE/generated/dtk-ca/ca.crt: import it into your browser).
 
 if [[ $tls_mode != none ]]; then
-  ca_dir=$DTKBASE/generated/dtk-ca
-  cert_dir=$(dirname "$(dirname "$admin_kubeconfig")")/cert/dtk-gateway
+  cm_enabled=$(yq '(.addons[] | select(.name == "cert-manager") | .enabled) // false' $config)
+  if [[ $cm_enabled != true ]]; then
+    echo "istio: tls: $tls_mode needs the cert-manager add-on: enable it in $config, listed before istio" >&2
+    exit 1
+  fi
+  if ! kubectl --kubeconfig $admin_kubeconfig api-resources --api-group=cert-manager.io -o name | grep -q '^clusterissuers'\
+     || ! xec retry 10 3 kubectl --kubeconfig $admin_kubeconfig get clusterissuer dtk-ca-issuer -o name >/dev/null 2>&1\
+     || ! kubectl --kubeconfig $admin_kubeconfig wait clusterissuer/dtk-ca-issuer --for=condition=Ready --timeout=120s; then
+    echo "istio: clusterissuer dtk-ca-issuer isn't ready: install the cert-manager add-on before istio"\
+         "(./dtk install-addon cert-manager, and list it before istio in $config)" >&2
+    exit 1
+  fi
+
   controller_hostname=$(yq .vms[0].name $config)
   virt=$(yq .virt $config)
   controller_ip=$(xec $virt/get-vm-ip $controller_hostname 2>/dev/null || true)
 
-  san="DNS:dtk.io,DNS:*.dtk.io,DNS:$controller_hostname,IP:$controller_ip"
-  $script_dir/gen-certs "$ca_dir" "$cert_dir" "$san" >/dev/null
-
-  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress create secret tls dtk-gateway-tls\
-    --cert=$cert_dir/tls.crt --key=$cert_dir/tls.key --dry-run=client -o yaml |\
-    kubectl --kubeconfig $admin_kubeconfig apply -f -
-
-  # Publish the CA certificate for workloads that call https://dtk.io/... and
-  # must trust it, e.g. an OIDC client. kube-public is readable by every
-  # authenticated user; copy the ConfigMap into the namespace where it's needed
-  # (pods can't mount across namespaces).
-
-  kubectl --kubeconfig $admin_kubeconfig -n kube-public create configmap dtk-ca\
-    --from-file=ca.crt=$ca_dir/ca.crt --dry-run=client -o yaml |\
-    kubectl --kubeconfig $admin_kubeconfig apply -f -
-
-  echo "gateway CA: $ca_dir/ca.crt (import into your browser; in-cluster: configmap kube-public/dtk-ca)"
+  manifest=$(mktemp)
+  sed -e "s|CONTROLLER_HOSTNAME|$controller_hostname|" -e "s|CONTROLLER_IPS|${controller_ip:+\"$controller_ip\"}|"\
+    $script_dir/certificate-gateway.yaml >| $manifest
+  # cert-manager's webhook may still be settling if its add-on just finished
+  xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $manifest
+  rm -f $manifest
+  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress wait certificate/dtk-gateway-tls\
+    --for=condition=Ready --timeout=120s
+  echo "gateway certificate: secret istio-ingress/dtk-gateway-tls (CA: $DTKBASE/generated/dtk-ca/ca.crt)"
 fi
 
 if [[ $tls_mode == mtls ]]; then
   # The CA that client certificates must chain to, referenced by the Gateway's
-  # spec.tls.frontend. Same CA as the server certificate, for simplicity; on
-  # the site this would be the PKI office's CA bundle.
-  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress create configmap dtk-ca\
-    --from-file=ca.crt=$ca_dir/ca.crt --dry-run=client -o yaml |\
+  # spec.tls.frontend: the CA that issued the gateway's certificate, from the
+  # ca.crt cert-manager stores with it. On the site this would be the PKI
+  # office's CA bundle.
+  ca_crt=$(kubectl --kubeconfig $admin_kubeconfig -n istio-ingress get secret dtk-gateway-tls\
+    -o jsonpath='{.data.ca\.crt}' | base64 -d)
+  [[ -n $ca_crt ]] || { echo "istio: secret istio-ingress/dtk-gateway-tls has no ca.crt" >&2; exit 1; }
+  printf '%s\n' "$ca_crt" | kubectl --kubeconfig $admin_kubeconfig -n istio-ingress create configmap dtk-ca\
+    --from-file=ca.crt=/dev/stdin --dry-run=client -o yaml |\
     kubectl --kubeconfig $admin_kubeconfig apply -f -
 
-  # A client certificate for your browser. The .p12 password is "dtk" (Firefox
-  # won't import a PKCS#12 file with an empty password).
-  client_dir=$ca_dir/client
-  $script_dir/gen-client-cert "$ca_dir" "$client_dir" dtk-user dtk >/dev/null
-  echo "client certificate: $client_dir/dtk-user.p12 (password: dtk; import into your browser under Your Certificates)"
+  # A client certificate for your browser. The copy on disk is replaced only
+  # when it's missing, older than 300 days (it's valid 397), or older than the
+  # CA: any certificate from the CA works with every cluster, so an imported
+  # one keeps working across rebuilds.
+  xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/certificate-client.yaml
+  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress wait certificate/dtk-user\
+    --for=condition=Ready --timeout=120s
+  client_dir=$DTKBASE/generated/dtk-ca/client
+  p12=$client_dir/dtk-user.p12
+  if [[ ! -s $p12 || -n $(find $p12 -mtime +300) || $DTKBASE/generated/dtk-ca/ca.crt -nt $p12 ]]; then
+    mkdir -p $client_dir
+    kubectl --kubeconfig $admin_kubeconfig -n istio-ingress get secret dtk-user-client-cert\
+      -o jsonpath='{.data.keystore\.p12}' | base64 -d >| $p12
+    echo "client certificate: $p12 (new: import into your browser under Your Certificates, password: dtk)"
+  else
+    echo "client certificate: $p12 (unchanged; password: dtk)"
+  fi
 fi
 
 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-class.yaml

@@ -90,6 +90,7 @@ case $operation in
     ;;
   cluster-delete)
     xec $virt/up-down-del del $config
+    rm -rf $DTKBASE/$GENERATED
     ;;
   cluster-up)
      xec $virt/up-down-del up $config

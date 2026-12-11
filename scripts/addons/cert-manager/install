@@ -1,7 +1,25 @@
 #!/usr/bin/env bash
 #
-# Helm-installs cert manager.
+# Helm-installs cert manager, then ClusterIssuer "dtk-ca-issuer", which signs
+# certificates with the desktop-kubernetes CA:
 #
+#   $DTKBASE/generated/dtk-ca/ca.crt, ca.key
+#
+# The CA is created with openssl the first time (or after you delete those
+# files) and then always reused, by every cluster and every rebuild. So you
+# import ca.crt into your browser once. ECDSA P-256, valid 10 years.
+#
+# Also publishes the CA certificate (not the key) as ConfigMap
+# kube-public/dtk-ca, key ca.crt, for workloads that must trust certificates
+# from this CA (e.g. an OIDC client calling https://dtk.io/...). Pods can't
+# mount a ConfigMap from another namespace, so copy it where needed.
+#
+# The add-on finishes only when dtk-ca-issuer is Ready, so add-ons installed
+# after it (e.g. istio with tls: 1way or mtls) can request certificates
+# straight away.
+#
+
+set -e
 
 config=$1
 
@@ -20,4 +38,42 @@ helm upgrade --install cert-manager $tgz\
   --values $script_dir/values.yaml\
   --wait
 
-kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/selfsigned-cluster-issuer.yaml
+# The CA on disk: the only certificate made with openssl. Same subject as the
+# CA the istio add-on used to generate (and in the same place), so a CA you
+# already imported into your browser stays valid.
+
+ca_dir=$DTKBASE/generated/dtk-ca
+if [[ ! -s $ca_dir/ca.crt || ! -s $ca_dir/ca.key ]]; then
+  mkdir -p $ca_dir
+  openssl req -x509 -new\
+    -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes\
+    -subj "/O=desktop-kubernetes/CN=dtk.io gateway CA" -days 3650\
+    -config <(printf '%s\n' '[req]' 'distinguished_name = dn' 'x509_extensions = ca' 'prompt = no' '[dn]'\
+                            '[ca]' 'basicConstraints = critical,CA:TRUE,pathlen:0'\
+                            'keyUsage = critical,keyCertSign,cRLSign' 'subjectKeyIdentifier = hash')\
+    -keyout $ca_dir/ca.key -out $ca_dir/ca.crt 2>/dev/null
+  echo "created CA $ca_dir/ca.crt"
+fi
+
+# Earlier versions of this add-on had cert-manager generate a self-signed CA
+# into dtk-root-secret. Remove that Certificate, or cert-manager would keep
+# replacing the CA below with its own.
+
+kubectl --kubeconfig $admin_kubeconfig -n cert-manager delete certificate dtk-selfsigned-ca --ignore-not-found
+kubectl --kubeconfig $admin_kubeconfig delete clusterissuer dtk-selfsigned-issuer --ignore-not-found
+
+kubectl --kubeconfig $admin_kubeconfig -n cert-manager create secret tls dtk-root-secret\
+  --cert=$ca_dir/ca.crt --key=$ca_dir/ca.key --dry-run=client -o yaml |\
+  kubectl --kubeconfig $admin_kubeconfig apply -f -
+
+# Right after the Helm install, cert-manager's webhook can briefly reject new
+# objects until its CA has been injected, hence the retries.
+
+xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/ca-cluster-issuer.yaml
+kubectl --kubeconfig $admin_kubeconfig wait clusterissuer/dtk-ca-issuer --for=condition=Ready --timeout=120s
+
+kubectl --kubeconfig $admin_kubeconfig -n kube-public create configmap dtk-ca\
+  --from-file=ca.crt=$ca_dir/ca.crt --dry-run=client -o yaml |\
+  kubectl --kubeconfig $admin_kubeconfig apply -f -
+
+echo "CA: $ca_dir/ca.crt (import into your browser; in-cluster: clusterissuer dtk-ca-issuer, configmap kube-public/dtk-ca)"

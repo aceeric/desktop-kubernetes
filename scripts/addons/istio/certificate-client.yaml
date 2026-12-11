@@ -1,0 +1,38 @@
+# tls: mtls only. A client certificate for your browser, CN=dtk-user, issued
+# by the cert-manager add-on's ClusterIssuer dtk-ca-issuer. cert-manager also
+# writes it as a PKCS#12 keystore (key keystore.p12, password "dtk": Firefox
+# won't import one with an empty password), which ./install copies to
+# $DTKBASE/generated/dtk-ca/client/dtk-user.p12 for importing.
+#
+# Valid 397 days. The copy in your browser doesn't renew; any certificate from
+# the same CA is accepted by every cluster's gateway, so one import lasts until
+# it expires.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: dtk-user
+  namespace: istio-ingress
+spec:
+  secretName: dtk-user-client-cert
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: dtk-ca-issuer
+  commonName: dtk-user
+  subject:
+    organizations:
+      - desktop-kubernetes
+  duration: 9528h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  usages:
+    - digital signature
+    - client auth
+  keystores:
+    pkcs12:
+      create: true
+      password: dtk
+      # AES-256 and PBKDF2, like OpenSSL 3's default; imports into current
+      # Firefox. (The default, LegacyRC2, isn't readable by OpenSSL 3.)
+      profile: Modern2023

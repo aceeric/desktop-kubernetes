@@ -1,0 +1,11 @@
+# The desktop-kubernetes CA as a ClusterIssuer. Applied by ./install after it
+# creates Secret cert-manager/dtk-root-secret from the CA files on disk
+# ($DTKBASE/generated/dtk-ca/ca.crt, ca.key). Any add-on can request
+# certificates from it, e.g. the istio add-on's gateway and client certificates.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: dtk-ca-issuer
+spec:
+  ca:
+    secretName: dtk-root-secret

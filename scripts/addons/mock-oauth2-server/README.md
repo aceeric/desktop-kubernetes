@@ -60,8 +60,8 @@ for `kube-term`:
 > certificate, so in-cluster clients like kube-term's front can call it in
 > either mode, and the issuer stays the same when you switch between them. With
 > `tls: none`, use `http://dtk.io/...`. Over https, clients
-> in the cluster must trust the gateway's CA (ConfigMap `kube-public/dtk-ca`,
-> see the `istio` add-on).
+> in the cluster must trust the gateway's CA (ConfigMap `kube-public/dtk-ca`, from
+> the `cert-manager` add-on).
 
 ## Verifying the add-on
 
