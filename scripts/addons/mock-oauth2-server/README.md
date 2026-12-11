@@ -44,8 +44,8 @@ for `kube-term`:
 
 | Value         | Description |
 |---------------|-------------|
-| Issuer        | `https://dtk.io:8443/mock-oauth2-server/kube-term`                                        |
-| Discovery     | `https://dtk.io:8443/mock-oauth2-server/kube-term/.well-known/openid-configuration`       |
+| Issuer        | `https://dtk.io:8443/mock-oauth2-server/kube-term`                                   |
+| Discovery     | `https://dtk.io:8443/mock-oauth2-server/kube-term/.well-known/openid-configuration`  |
 | Client ID     | Anything, e.g. `kube-term` (the ID token's `aud` is always the requesting client ID) |
 | Client secret | Anything: secrets aren't checked                                                     |
 | Redirect URIs | Anything: not checked                                                                |

@@ -10,7 +10,7 @@ The script directory structure is organized around related areas of functionalit
 
 | File | Purpose |
 |-|-|
-| `generated/kickstart/id_ed25519` | This is the private key corresponding to the public key that _Desktop Kubernetes_ adds to the template VM `authorized_keys` file. As long as the template VM is used to provision new _Desktop Kubernetes_ clusters, this private key must be retained for ssh'ing into the cluster VMs. _Desktop Kubernetes_ only generates the SSH keys when a template is created - and only if the keypair does not already exist. |
+| `generated/ssh/id_ed25519` | This is the private key corresponding to the public key that _Desktop Kubernetes_ adds to the template VM `authorized_keys` file. As long as the template VM is used to provision new _Desktop Kubernetes_ clusters, this private key must be retained for ssh'ing into the cluster VMs. _Desktop Kubernetes_ only generates the SSH keys when a template is created - and only if the keypair does not already exist. |
 | `generated/kubeconfig/admin.kubeconfig` | This is the cluster admin kubeconfig. It is regenerated for each new cluster you provision. You need this kubeconfig to run `kubectl` commands against the cluster. |
 
 ## Call structure

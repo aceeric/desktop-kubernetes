@@ -1,6 +1,7 @@
 # INP
 
-1. CLUSTER-HOST ADDON (etc/hosts)
+1. design doc - per-cluster
+2. cluster host addon (etc/hosts)
 
 # TODO
 
