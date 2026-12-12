@@ -2,29 +2,29 @@
 
 # Generates long-lived TLS assets for ingress (Gateway API) TLS, at distro
 # scope: shared by every cluster, persistent across cluster rebuilds. Import
-# them into your browser once (if you wish). dtk runs this on every invocation;
-# only creates missing assets, and is silent when everything exists.
+# them into your browser once (if you wish). The dtk CLI runs this on every
+# invocation; only creates missing assets and is silent when nothing to do.
 #
 # What it generates:
 #
 #   - The desktop-kubernetes ingress CA. This is the equivalent of your
 #     corporate CA bundle as far as desktop-kubernetes is concerned. The
 #     cert-manager add-on loads it into ClusterIssuer "dtk-ca-issuer", which
-#     issues each cluster's gateway (server) certificates. Import ca.crt into
-#     your browser as a trusted CA to test cluster endpoints without the browser
+#     issues each cluster's Gateway certificates. Import ca.crt into your
+#     browser as a trusted CA to test cluster endpoints without the browser
 #     complaining about security.
-#   - A client certificate, also for your browser or curl, for testing endpoints
-#     that implement mTLS, along with a P12. P12 password is "dtk" since Firefox
-#     won't import a .P12 with an empty password. Import dtk-user.p12 under
-#     "Your Certificates".
+#   - A client certificate and a P12 - also for your browser or curl, for
+#     testing endpoints that implement mTLS. The P12 password is "dtk" since
+#     Firefox won't import a .P12 with an empty password. Import dtk-user.p12
+#     under "Your Certificates".
 #
-# The client certificate is (re)created when any of its files is missing or
-# it wasn't issued by the current CA (e.g. after the CA was deleted and
-# recreated). Delete files to have them auto-regenerated.
+# The client certificate is (re)created when any of its files is missing or it
+# wasn't issued by the current CA (e.g. after the CA was deleted and then
+# recreated by this script.) Delete files to have them auto-regenerated.
 #
-# Note that this CA is *separate* from each cluster's internal CA (gen-root-ca):
-# those are used to sign the cluster kubernetes components (kube-api-server,
-# kube-controller-manager, etc.)
+# Note that this CA is *separate* from each cluster's internal CA (script
+# gen-root-ca): those are used to sign the cluster kubernetes components
+# (kube-apiserver, kube-controller-manager, etc.)
 #
 # Outputs:
 #
@@ -70,8 +70,6 @@ if [[ -s $client_dir/$client.crt && -s $client_dir/$client.key && -s $client_dir
   fi
 fi
 
-# Signed directly by the CA: "req -x509" with -CA/-CAkey (OpenSSL 3.0+) issues
-# the certificate in one step, without a separate CSR
 openssl req\
   -x509\
   -new\

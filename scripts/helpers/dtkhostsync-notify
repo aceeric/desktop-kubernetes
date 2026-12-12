@@ -6,20 +6,17 @@
 # Usage: dtkhostsync-notify <create|up|down|delete> <config.yaml>. What it does
 # internally:
 #
-#   create   POST   /v1/clusters/<name>   start publishing a new cluster
-#   up       PUT    /v1/clusters/<name>   start (again) after the VMs started
-#   down     DELETE /v1/clusters/<name>   stop publishing, remove its names from /etc/hosts
+#   IF       THEN                         WHICH
+#   ------   --------------------------   -----
+#   create   POST   /v1/clusters/<name>   starts publishing a new cluster
+#   up       PUT    /v1/clusters/<name>   starts publishing (again) after cluster startup
+#   down     DELETE /v1/clusters/<name>   stops publishing (removes hostnames from /etc/hosts)
 #   delete   DELETE /v1/clusters/<name>   same as down
 #
-# Noop unless config.yaml sets dtkhostsync.url and dtkhostsync.enabled=true.
-# Never exits with error: if the server doesn't answer, prints a warning and
-# carries on.
-#
+# No-op unless config.yaml sets dtkhostsync.url and dtkhostsync.enabled=true.
 # The cluster name is encoded in $GENERATED which is a directory with the
-# cluster admin kubeconfig, and IP of the first VM (the controller), and
-# dtkhostsync.cluster-domain if set.
-#
-# See /docs for more details about dtkhostsync.
+# cluster admin kubeconfig which in turn has the IP of the first VM (the control
+# plane), and dtkhostsync.cluster-domain if set.
 #
 
 op=$1
@@ -35,6 +32,7 @@ fi
 name=$(basename $GENERATED)
 kubeconfig=$DTKBASE/$GENERATED/kubeconfig/admin.kubeconfig
 domain=$(yq '.dtkhostsync.cluster-domain // ""' $config)
+method=
 
 case $op in
   create|up)
@@ -64,11 +62,15 @@ if [[ -n $body ]]; then
 fi
 
 response=$(mktemp)
-code=$(curl -sS\
+trap 'rm -f "$response"' EXIT
+
+code=$(curl\
+         --silent\
+         --show-error\
          --max-time 10\
-         -o $response\
-         -w '%{http_code}'\
-         -X $method "${data[@]}"\
+         --output $response\
+         --write-out '%{http_code}'\
+         --request $method "${data[@]}"\
          "$url/v1/clusters/$name" 2>$response.err)
 
 case "$code" in

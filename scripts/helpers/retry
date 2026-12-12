@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 #
-# Runs a command until it succeeds, for things that take a moment to become
-# usable (e.g. an admission webhook right after its Helm install).
+# Runs a command until it succeeds.
 #
 # Usage: xec retry <tries> <seconds-between> <command> [args...]
 #
 # Exits 0 as soon as the command succeeds; after the last failed try, prints
-# a message and exits 1. The command's own output isn't suppressed.
+# a message and exits 1.
 #
 
 tries=$1
