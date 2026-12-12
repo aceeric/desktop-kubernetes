@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #
-# Helm-installs CoreDNS.
+# Helm-installs CoreDNS. Via the values.yaml, configures CoreDNS with the
+# "import" plugin to be able to hot load Corefile config settings from a
+# ConfigMap named coredns-custom in the coredns install namespace.
 #
 
 config=$1
