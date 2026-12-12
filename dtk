@@ -89,14 +89,17 @@ case $operation in
     echo "export KUBECONFIG=$DTKBASE/$GENERATED/kubeconfig/admin.kubeconfig"
     ;;
   cluster-delete)
+    xec dtkhostsync-notify delete $config
     xec $virt/up-down-del del $config
     rm -rf $DTKBASE/$GENERATED
-    yq '.cluster = {}' $config
+    yq -i '.cluster = {}' $config
     ;;
   cluster-up)
      xec $virt/up-down-del up $config
+     xec dtkhostsync-notify up $config
     ;;
   cluster-down)
+    xec dtkhostsync-notify down $config
     xec $virt/up-down-del down $config
     ;;
   install-addon)
