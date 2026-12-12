@@ -1,32 +1,36 @@
 #!/usr/bin/env bash
 
-# Generates root CA cert and key if they don't already exist. These will be used to sign
-# every other cert generated for the cluster. There's no need to continually regenerate these
-# so if they already exist just keep re-using them.
+# Generates root CA cert and key for the current cluster if they don't already
+# exist. These will be used to sign every other cert generated at cluster
+# scope.
+#
+# (Cluster path is embedded in $GENERATED, parsed from 'k8s.cluster-name' in the
+# config yaml that was used to generated the cluster.)
 #
 # Outputs:
-#   - $DTKBASE/$GENERATED/cert/ca-key.pem
 #   - $DTKBASE/$GENERATED/cert/ca.pem
+#   - $DTKBASE/$GENERATED/cert/ca-key.pem
+#
 
-mapfile -t certfiles < <(ls -1 $DTKBASE/$GENERATED/cert/ca{,-key}.pem)
+count=$(ls -1 $DTKBASE/$GENERATED/cert/ca{,-key}.pem | wc -l)
 
-if [[ "${#certfiles[@]}" -eq 2 ]]; then
+if [[ $count -eq 2 ]]; then
   echo "CA cert and key already exist - skipping"
   exit
 fi
 
-openssl genrsa\
-  -out "$DTKBASE/$GENERATED/cert/ca-key.pem"\
-  2048
-
 openssl req\
   -x509\
   -new\
+  -newkey ec\
+  -pkeyopt ec_paramgen_curve:prime256v1\
   -nodes\
-  -key "$DTKBASE/$GENERATED/cert/ca-key.pem"\
   -sha256\
-  -subj "/CN=internalca"\
-  -days 10000\
+  -subj "/O=desktop-kubernetes/CN=internalca"\
+  -days 3650\
   -out "$DTKBASE/$GENERATED/cert/ca.pem"\
-  -addext "basicConstraints=critical,CA:TRUE"\
-  -addext "keyUsage=critical,digitalSignature,keyCertSign,cRLSign"
+  -keyout "$DTKBASE/$GENERATED/cert/ca-key.pem"\
+  -addext "basicConstraints=critical,CA:TRUE,pathlen:0"\
+  -addext "keyUsage=critical,keyCertSign,cRLSign"\
+  -addext "subjectKeyIdentifier=hash"\
+  -addext "authorityKeyIdentifier=keyid:always"
