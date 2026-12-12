@@ -45,4 +45,4 @@ vms:
     ip: 202
     disk:
     pod-cidr: 10.200.3.0/24
-cluster:
+cluster: {}
