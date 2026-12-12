@@ -4,8 +4,8 @@
 # exist. These will be used to sign every other cert generated at cluster
 # scope.
 #
-# (Cluster path is embedded in $GENERATED, parsed from 'k8s.cluster-name' in the
-# config yaml that was used to generated the cluster.)
+# Cluster path is embedded in $GENERATED, parsed from 'k8s.cluster-name' in the
+# config yaml that was used to generated the cluster.
 #
 # Outputs:
 #   - $DTKBASE/$GENERATED/cert/ca.pem

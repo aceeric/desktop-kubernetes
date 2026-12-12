@@ -7,6 +7,7 @@ nav:
   - The Command Line: command-line.md
   - Configuration: configuration.md
   - Add-Ons: add-ons.md
+  - Ingress CA Bundle: dtk-ca.md
   - External DNS: external-dns.md
   - Components and Versions: components-and-versions.md
   - Conformance: conformance.md

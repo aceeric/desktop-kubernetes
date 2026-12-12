@@ -61,6 +61,9 @@ set -a && source $DTKBASE/artifacts && set +a
 # localize generated files to a cluster subdir
 export GENERATED=generated/$k8s_cluster_name
 
+# check/create distro-scope TLS assets for ingress (CA, browser client certificate)
+xec ingress-tls
+
 case $operation in
   help)
     xec show-usage

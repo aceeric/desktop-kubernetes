@@ -174,18 +174,20 @@ add-on explicit.
 
 ### TLS
 
-All certificates come from the `cert-manager` add-on's ClusterIssuer
-`dtk-ca-issuer`, which signs with the desktop-kubernetes CA:
+Everything chains to the desktop-kubernetes ingress CA, which `dtk` creates at
+distro scope. The gateway's certificate is issued in the cluster by the
+`cert-manager` add-on's ClusterIssuer `dtk-ca-issuer`; the CA and your
+browser's client certificate are files `dtk` keeps:
 
 | What | Where | Notes |
 |------|-------|-------|
-| The CA | `generated/dtk-ca/ca.crt`, `ca.key` | Created by the cert-manager add-on with `openssl` the first time (or after you delete the files), then reused by every cluster and every rebuild: import `ca.crt` into your browser once. ECDSA P-256, 10 years, "dtk.io gateway CA". In-cluster: Secret `cert-manager/dtk-root-secret` and ConfigMap `kube-public/dtk-ca` (see the cert-manager add-on). |
+| The CA | `generated/dtk-ca/ca.crt`, `ca.key` | Created by `dtk` itself (`scripts/dtk/ingress-tls`, run on every `dtk` command) when missing, then reused by every cluster and every rebuild: import `ca.crt` into your browser once. ECDSA P-256, 10 years, "dtk.io gateway CA". In-cluster: Secret `cert-manager/dtk-root-secret` behind ClusterIssuer `dtk-ca-issuer`, and ConfigMap `kube-public/dtk-ca` (see the cert-manager add-on). |
 | The https listeners' certificate | Secret `istio-ingress/dtk-gateway-tls`, from Certificate `dtk-gateway-tls` (`certificate-gateway.yaml`) | For `dtk.io`, `*.dtk.io`, the controller's host name and its IP. cert-manager renews it (90-day lifetime); Istio picks up the new Secret without restarting anything. |
 | The client CA (`mtls` only) | ConfigMap `istio-ingress/dtk-ca` | The CA the gateway's certificate chains to, taken from the `ca.crt` cert-manager stores in `dtk-gateway-tls`. Referenced by the Gateway's `spec.tls.frontend`. |
-| Your browser's client certificate (`mtls` only) | `generated/dtk-ca/client/dtk-user.p12`, password `dtk`; Secret `istio-ingress/dtk-user-client-cert` from Certificate `dtk-user` (`certificate-client.yaml`) | `CN=dtk-user`, client use only, 397 days. cert-manager writes the `.p12` (`keystore.p12` in the Secret, profile `Modern2023`); the installer copies it to disk when the file is missing, older than 300 days, or older than the CA. Any certificate from the CA works with every cluster's gateway, so one import lasts across rebuilds until it expires. |
+| Your browser's client certificate (`mtls` only) | `generated/dtk-ca/client/dtk-user.p12`, password `dtk` (also `dtk-user.crt`, `dtk-user.key`) | Created by `dtk` alongside the CA (`scripts/dtk/ingress-tls`): `CN=dtk-user`, client use only, 10 years. Recreated only if a file is missing or the CA changed. It works with every cluster's gateway, so one import lasts. |
 
-The installer waits for each Certificate to be Ready before using it, and
-retries applying them for up to a minute: right after the cert-manager add-on
+The installer waits for the gateway's Certificate to be Ready before using it,
+and retries applying it for up to a minute: right after the cert-manager add-on
 finishes, its admission webhook can briefly reject new objects.
 
 The Certificate owns `dtk-gateway-tls`, so to use a certificate of your own,
@@ -230,7 +232,7 @@ Same dialog, tab **Your Certificates** → Import, choose
 `generated/dtk-ca/client/dtk-user.p12`, password `dtk`. On the next visit to
 `https://dtk.io/...`, Firefox asks which certificate to present; pick
 "dtk-user" and tick "Remember this decision" if you like. Re-import only when
-the installer reports a new `.p12`.
+`dtk` reports a new `.p12` (after the CA or the client files were deleted).
 Without it, port 443 fails with a TLS error (Firefox:
 `SSL_ERROR_HANDSHAKE_FAILURE_ALERT` or similar), not an HTTP error page. To
 check from a shell:

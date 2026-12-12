@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+
+# Generates long-lived TLS assets for ingress (Gateway API) TLS, at distro
+# scope: shared by every cluster, persistent across cluster rebuilds. Import
+# them into your browser once (if you wish). dtk runs this on every invocation;
+# only creates missing assets, and is silent when everything exists.
+#
+# What it generates:
+#
+#   - The desktop-kubernetes ingress CA. This is the equivalent of your
+#     corporate CA bundle as far as desktop-kubernetes is concerned. The
+#     cert-manager add-on loads it into ClusterIssuer "dtk-ca-issuer", which
+#     issues each cluster's gateway (server) certificates. Import ca.crt into
+#     your browser as a trusted CA to test cluster endpoints without the browser
+#     complaining about security.
+#   - A client certificate, also for your browser or curl, for testing endpoints
+#     that implement mTLS, along with a P12. P12 password is "dtk" since Firefox
+#     won't import a .P12 with an empty password. Import dtk-user.p12 under
+#     "Your Certificates".
+#
+# The client certificate is (re)created when any of its files is missing or
+# it wasn't issued by the current CA (e.g. after the CA was deleted and
+# recreated). Delete files to have them auto-regenerated.
+#
+# Note that this CA is *separate* from each cluster's internal CA (gen-root-ca):
+# those are used to sign the cluster kubernetes components (kube-api-server,
+# kube-controller-manager, etc.)
+#
+# Outputs:
+#
+#   - $DTKBASE/generated/dtk-ca/ca.crt
+#   - $DTKBASE/generated/dtk-ca/ca.key
+#   - $DTKBASE/generated/dtk-ca/client/dtk-user.crt
+#   - $DTKBASE/generated/dtk-ca/client/dtk-user.key
+#   - $DTKBASE/generated/dtk-ca/client/dtk-user.p12
+#
+
+set -e
+
+ca_dir=$DTKBASE/generated/dtk-ca
+client_dir=$ca_dir/client
+client=dtk-user
+p12_password=dtk
+
+mkdir -p $client_dir
+
+if [[ ! -s $ca_dir/ca.crt || ! -s $ca_dir/ca.key ]]; then
+  openssl req\
+    -x509\
+    -new\
+    -newkey ec\
+    -pkeyopt ec_paramgen_curve:prime256v1\
+    -nodes\
+    -sha256\
+    -subj "/O=desktop-kubernetes/CN=dtk.io gateway CA"\
+    -days 3650\
+    -out $ca_dir/ca.crt\
+    -keyout $ca_dir/ca.key\
+    -addext "basicConstraints=critical,CA:TRUE,pathlen:0"\
+    -addext "keyUsage=critical,keyCertSign,cRLSign"\
+    -addext "subjectKeyIdentifier=hash"\
+    -addext "authorityKeyIdentifier=keyid:always"\
+    2>/dev/null
+  echo "created ingress CA $ca_dir/ca.crt (import into your browser as a trusted CA)"
+fi
+
+if [[ -s $client_dir/$client.crt && -s $client_dir/$client.key && -s $client_dir/$client.p12 ]]; then
+  if openssl verify -CAfile $ca_dir/ca.crt -purpose sslclient $client_dir/$client.crt &>/dev/null; then
+    exit 0
+  fi
+fi
+
+# Signed directly by the CA: "req -x509" with -CA/-CAkey (OpenSSL 3.0+) issues
+# the certificate in one step, without a separate CSR
+openssl req\
+  -x509\
+  -new\
+  -newkey ec\
+  -pkeyopt ec_paramgen_curve:prime256v1\
+  -nodes\
+  -sha256\
+  -subj "/O=desktop-kubernetes/CN=$client"\
+  -days 3650\
+  -CA $ca_dir/ca.crt\
+  -CAkey $ca_dir/ca.key\
+  -set_serial 0x$(openssl rand -hex 16)\
+  -out $client_dir/$client.crt\
+  -keyout $client_dir/$client.key\
+  -addext "basicConstraints=critical,CA:FALSE"\
+  -addext "keyUsage=critical,digitalSignature"\
+  -addext "extendedKeyUsage=clientAuth"\
+  -addext "subjectKeyIdentifier=hash"\
+  -addext "authorityKeyIdentifier=keyid"\
+  2>/dev/null
+
+openssl pkcs12\
+  -export\
+  -name "$client (desktop-kubernetes)"\
+  -inkey $client_dir/$client.key\
+  -in $client_dir/$client.crt\
+  -certfile $ca_dir/ca.crt\
+  -passout pass:$p12_password\
+  -out $client_dir/$client.p12
+
+echo "created client certificate $client_dir/$client.p12 (password: $p12_password)"

@@ -1,8 +1,11 @@
 # INP
 
-1. design doc - per-cluster
-2. cluster host addon (etc/hosts)
-   - remove hostsfile-server/ and the external-dns add-on
+1. design doc - per-cluster - mermaid?
+2. dtkhostsync testing/review - README to docs/
+3. remove hostsfile-server/ and the external-dns add-on
+4. hard-coded dtk.io (DELETEME.dtk.io-refs)
+5. All script docs to READMEs !!
+6. Add addons get readmes
 
 # TODO
 

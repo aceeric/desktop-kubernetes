@@ -43,8 +43,9 @@
 #   - 1way, mtls: a cert-manager Certificate for the https listeners
 #     (certificate-gateway.yaml -> Secret istio-ingress/dtk-gateway-tls)
 #   - mtls: the CA as ConfigMap istio-ingress/dtk-ca for client certificate
-#     validation, and a client certificate for your browser
-#     (certificate-client.yaml, copied to generated/dtk-ca/client/dtk-user.p12)
+#     validation. Your browser's client certificate,
+#     generated/dtk-ca/client/dtk-user.p12, is made by dtk itself
+#     (scripts/dtk/ingress-tls).
 #   - makes dtk.io resolve, inside the cluster, to the gateway's Service with a
 #     CoreDNS rewrite in ConfigMap kube-system/coredns-custom (needs the
 #     coredns add-on's "import" of that ConfigMap)
@@ -156,23 +157,12 @@ if [[ $tls_mode == mtls ]]; then
     --from-file=ca.crt=/dev/stdin --dry-run=client -o yaml |\
     kubectl --kubeconfig $admin_kubeconfig apply -f -
 
-  # A client certificate for your browser. The copy on disk is replaced only
-  # when it's missing, older than 300 days (it's valid 397), or older than the
-  # CA: any certificate from the CA works with every cluster, so an imported
-  # one keeps working across rebuilds.
-  xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/certificate-client.yaml
-  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress wait certificate/dtk-user\
-    --for=condition=Ready --timeout=120s
-  client_dir=$DTKBASE/generated/dtk-ca/client
-  p12=$client_dir/dtk-user.p12
-  if [[ ! -s $p12 || -n $(find $p12 -mtime +300) || $DTKBASE/generated/dtk-ca/ca.crt -nt $p12 ]]; then
-    mkdir -p $client_dir
-    kubectl --kubeconfig $admin_kubeconfig -n istio-ingress get secret dtk-user-client-cert\
-      -o jsonpath='{.data.keystore\.p12}' | base64 -d >| $p12
-    echo "client certificate: $p12 (new: import into your browser under Your Certificates, password: dtk)"
-  else
-    echo "client certificate: $p12 (unchanged; password: dtk)"
-  fi
+  # Your browser's client certificate is made by dtk at distro scope
+  # (scripts/dtk/ingress-tls), from the same CA, so it works with every
+  # cluster. Earlier versions of this add-on issued it in-cluster: remove that.
+  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress delete certificate dtk-user --ignore-not-found
+  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress delete secret dtk-user-client-cert --ignore-not-found
+  echo "client certificate: $DTKBASE/generated/dtk-ca/client/dtk-user.p12 (password: dtk; import into your browser under Your Certificates)"
 fi
 
 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-class.yaml
