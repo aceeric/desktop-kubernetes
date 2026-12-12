@@ -70,6 +70,16 @@ vm:
   linux: alma10
   create-template: true
   template-vmname: alma10.3
+dtkhostsync:
+  # TODO enabled: false
+  # Uncomment when the dtkhostsync service runs on this desktop: dtk then
+  # registers the cluster on create/up and removes it on down/delete, and the
+  # service publishes annotated host names in /etc/hosts. See
+  # dtkhostsync/README.md.
+  #url: http://127.0.0.1:5050
+  # Optional: also publish this name (for path-based routes) as soon as the
+  # cluster is created.
+  #cluster-domain: dtk.io
 dns:
   domain: dtk.io
   host-ip:

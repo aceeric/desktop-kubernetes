@@ -1,0 +1,3 @@
+# Python 3.9 or later, plus:
+kubernetes
+PyYAML

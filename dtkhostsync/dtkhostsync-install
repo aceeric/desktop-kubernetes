@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+#
+# Installs dtkhostsync as a systemd service, or removes it. Run as root:
+#
+#   sudo dtkhostsync/dtkhostsync-install            # install, or upgrade
+#   sudo dtkhostsync/dtkhostsync-install --remove   # stop, disable, delete
+#
+# Installs:
+#   /usr/local/lib/dtkhostsync/dtkhostsync.py
+#   /etc/dtkhostsync/config.yaml        (only if it doesn't exist yet)
+#   /etc/systemd/system/dtkhostsync.service
+#
+# The service runs the system's /usr/bin/python3, so the "kubernetes" and
+# "PyYAML" packages must be importable by it (see README.md, Requirements).
+# --remove leaves /etc/hosts as it is; remove leftover "# BEGIN dtkhostsync"
+# blocks by hand, or run the server once with --clean before removing it.
+#
+
+set -e
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ $(id -u) -ne 0 ]]; then
+  echo "must run as root (sudo $0)" >&2
+  exit 1
+fi
+
+if [[ "$1" == "--remove" ]]; then
+  systemctl disable --now dtkhostsync 2>/dev/null || true
+  rm -f /etc/systemd/system/dtkhostsync.service
+  rm -rf /usr/local/lib/dtkhostsync
+  systemctl daemon-reload
+  echo "removed dtkhostsync (kept /etc/dtkhostsync/config.yaml)"
+  exit 0
+fi
+
+if ! /usr/bin/python3 -c 'import kubernetes, yaml' 2>/dev/null; then
+  echo "error: /usr/bin/python3 can't import 'kubernetes' and 'yaml'. Install them for the" >&2
+  echo "system Python first, e.g.:" >&2
+  echo "  Debian/Ubuntu:  sudo apt install python3-kubernetes python3-yaml" >&2
+  echo "  Fedora/RHEL:    sudo dnf install python3-kubernetes python3-pyyaml" >&2
+  echo "  or:             sudo /usr/bin/python3 -m pip install -r $script_dir/requirements.txt" >&2
+  exit 1
+fi
+
+install -D -m 0755 $script_dir/dtkhostsync.py /usr/local/lib/dtkhostsync/dtkhostsync.py
+if [[ ! -e /etc/dtkhostsync/config.yaml ]]; then
+  install -D -m 0644 $script_dir/config.yaml /etc/dtkhostsync/config.yaml
+fi
+install -m 0644 $script_dir/dtkhostsync.service /etc/systemd/system/dtkhostsync.service
+systemctl daemon-reload
+systemctl enable dtkhostsync
+systemctl restart dtkhostsync
+
+sleep 1
+if systemctl is-active --quiet dtkhostsync; then
+  echo "dtkhostsync is running: curl -s http://127.0.0.1:5050/v1/clusters"
+  echo "logs: journalctl -u dtkhostsync -f"
+else
+  echo "dtkhostsync didn't start: journalctl -u dtkhostsync -n 50" >&2
+  exit 1
+fi

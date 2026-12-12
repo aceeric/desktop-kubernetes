@@ -86,6 +86,10 @@ xec gen-core-k8s\
   --priv-key=$priv_key\
   --virt=$virt
 
+# Start publishing the cluster's host names in /etc/hosts. Noop unless
+# config.yaml sets dtkhostsync.enabled=true
+xec dtkhostsync-notify create $config
+
 echo "installing add-ons"
 xec install-addons\
   --admin-kubeconfig=$admin_kubeconfig\

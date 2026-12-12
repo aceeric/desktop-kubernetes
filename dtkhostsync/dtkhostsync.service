@@ -1,0 +1,15 @@
+[Unit]
+Description=dtkhostsync: publishes desktop-kubernetes host names in /etc/hosts
+After=network.target
+
+[Service]
+# Installed by dtkhostsync-install. Logs go to the journal:
+#   journalctl -u dtkhostsync -f
+ExecStart=/usr/bin/python3 /usr/local/lib/dtkhostsync/dtkhostsync.py --config /etc/dtkhostsync/config.yaml
+Environment=PYTHONUNBUFFERED=1
+Type=simple
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

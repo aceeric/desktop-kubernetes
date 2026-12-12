@@ -1,0 +1,12 @@
+# dtkhostsync configuration (--config; default ./config.yaml). The installer
+# copies this file to /etc/dtkhostsync/config.yaml for the systemd service,
+# unless that file already exists.
+#
+# watch: the kinds of objects to read from each registered cluster. Only
+# objects annotated "desktop-kubernetes.io/hostname" are published:
+#
+#   httproute   gateway.networking.k8s.io/v1 HTTPRoute
+#   service     v1 Service, type NodePort only
+watch:
+  - httproute
+  - service

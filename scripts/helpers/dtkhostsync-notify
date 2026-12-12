@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+#
+# Sends a cluster lifecycle event to the dtkhostsync server which is responsible
+# to update /etc/hosts on the desktop based on cluster route C/R/U/D.
+#
+# Usage: dtkhostsync-notify <create|up|down|delete> <config.yaml>. What it does
+# internally:
+#
+#   create   POST   /v1/clusters/<name>   start publishing a new cluster
+#   up       PUT    /v1/clusters/<name>   start (again) after the VMs started
+#   down     DELETE /v1/clusters/<name>   stop publishing, remove its names from /etc/hosts
+#   delete   DELETE /v1/clusters/<name>   same as down
+#
+# Noop unless config.yaml sets dtkhostsync.url and dtkhostsync.enabled=true.
+# Never exits with error: if the server doesn't answer, prints a warning and
+# carries on.
+#
+# The cluster name is encoded in $GENERATED which is a directory with the
+# cluster admin kubeconfig, and IP of the first VM (the controller), and
+# dtkhostsync.cluster-domain if set.
+#
+# See /docs for more details about dtkhostsync.
+#
+
+op=$1
+config=$2
+
+enabled=$(yq '.dtkhostsync.enabled // "false"' $config)
+url=$(yq '.dtkhostsync.url // ""' $config)
+
+if [[ $enabled == false || -z $url ]]; then
+  exit 0
+fi
+
+name=$(basename $GENERATED)
+kubeconfig=$DTKBASE/$GENERATED/kubeconfig/admin.kubeconfig
+domain=$(yq '.dtkhostsync.cluster-domain // ""' $config)
+
+case $op in
+  create|up)
+    if [[ $op == create ]]; then
+      method=POST
+    else
+      method=PUT
+    fi
+    virt=$(yq .virt $config)
+    ip=$(xec $virt/get-vm-ip $(yq .vms[0].name $config) 2>/dev/null)
+    body=$(jq -n --arg k "$kubeconfig" --arg i "$ip" --arg d "$domain" \
+      '{kubeconfig: $k} + (if $i != "" then {ip: $i} else {} end) + (if $d != "" then {"cluster-domain": $d} else {} end)')
+    ;;
+  down|delete)
+    method=DELETE
+    body=
+    ;;
+  *)
+    echo "dtkhostsync-notify: unknown operation '$op'" >&2
+    exit 0
+    ;;
+esac
+
+data=()
+if [[ -n $body ]]; then
+  data=(-H 'Content-Type: application/json' --data "$body")
+fi
+
+response=$(mktemp)
+code=$(curl -sS\
+         --max-time 10\
+         -o $response\
+         -w '%{http_code}'\
+         -X $method "${data[@]}"\
+         "$url/v1/clusters/$name" 2>$response.err)
+
+case "$code" in
+  200|201)
+    echo "dtkhostsync: $op $name: ok"
+    ;;
+  404)
+    if [[ $method == DELETE ]]; then
+      echo "dtkhostsync: $op $name: nothing to remove"
+    else
+      echo "warning: dtkhostsync: $op $name: $(cat $response)"
+    fi
+    ;;
+  409)
+    # create for a cluster it already knows (e.g. dtk was rerun): register again
+    exec $0 up $config
+    ;;
+  *)
+    detail=$(cat $response.err $response 2>/dev/null | head -c 300)
+    echo "warning: dtkhostsync at $url: $op $name not done (HTTP $code): $detail"
+    ;;
+esac
+
+rm -f $response $response.err
+exit 0
