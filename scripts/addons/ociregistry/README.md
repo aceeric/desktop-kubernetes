@@ -1,7 +1,7 @@
 # Ociregistry
 
-This add-on installs my pull-through registry. The configuration supports two
-values in the configuration yaml:
+This add-on installs my pull-through registry: [ociregistry]. The configuration
+supports two values in the configuration yaml:
 
 ## `image-path`
 
@@ -54,3 +54,5 @@ access anyway.
 
 With the ingress so configured you can test the registry by pulling through it:
 `docker pull ociregistry.io/docker.io/hello-world:latest`.
+
+[ociregistry]: https://github.com/aceeric/ociregistry

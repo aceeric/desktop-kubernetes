@@ -1,4 +1,4 @@
-# Applied by ./install after substituting GWNAMESPACE and IMAGEVER.
+# GWNAMESPACE and IMAGEVER placeholders are replaced before applying
 ---
 apiVersion: v1
 kind: Namespace
@@ -93,20 +93,6 @@ spec:
       port: 8080
       targetPort: http
 ---
-# No path rewrite, on purpose. The server builds its issuer and endpoint URLs
-# from the Host header and the request path as it receives it (it doesn't
-# support a forwarded-prefix header). Passing /mock-oauth2-server through makes
-# it part of the issuer ID: a request for
-#   /mock-oauth2-server/kube-term/.well-known/openid-configuration
-# advertises issuer http://dtk.io/mock-oauth2-server/kube-term, and every
-# endpoint it lists stays under the prefix this route matches.
-#
-# No sectionName: the route attaches to every listener the istio add-on's
-# Gateway has. Over https the gateway sends X-Forwarded-Proto: https, and the
-# server advertises URLs with the scheme and the Host header's port, so
-# http://dtk.io/..., https://dtk.io/... and https://dtk.io:8443/... are three
-# different issuers. Clients use port 8443 with TLS (no client certificate
-# there, even with tls: mtls).
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
