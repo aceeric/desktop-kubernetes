@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
 #
-# Helm-installs cert manager, then ClusterIssuer "dtk-ca-issuer", which signs
-# certificates with the desktop-kubernetes ingress CA:
+# Helm-installs cert manager, then creates a ClusterIssuer "dtk-ca-issuer",
+# which signs certificates with the desktop-kubernetes ingress CA at:
 #
 #   $DTKBASE/generated/dtk-ca/ca.crt, ca.key
-#
-# dtk creates the CA (scripts/dtk/ingress-tls) when it's missing, at distro
-# scope: every cluster and every rebuild uses the same one, so you import
-# ca.crt into your browser once.
+# 
+# Background: the dtk CLI creates the CA via scripts/dtk/ingress-tls at distro
+# scope: every cluster and every rebuild uses the same one.
 #
 # Also publishes the CA certificate (not the key) as ConfigMap
 # kube-public/dtk-ca, key ca.crt, for workloads that must trust certificates
-# from this CA (e.g. an OIDC client calling https://dtk.io/...). Pods can't
-# mount a ConfigMap from another namespace, so copy it where needed.
+# from this CA. Note: Pods can't mount a ConfigMap from another namespace, so
+# copy it where needed.
 #
 # The add-on finishes only when dtk-ca-issuer is Ready, so add-ons installed
-# after it (e.g. istio with tls: 1way or mtls) can request certificates
-# straight away.
+# after it (e.g. istio with tls: 1way or mtls) can immediately request
+# certificates.
 #
 
 set -e
@@ -38,9 +37,7 @@ helm upgrade --install cert-manager $tgz\
   --values $script_dir/values.yaml\
   --wait
 
-# The desktop-kubernetes ingress CA, created by dtk (scripts/dtk/ingress-tls)
-# at distro scope: the same CA for every cluster and every rebuild.
-
+# verify CA exists
 ca_dir=$DTKBASE/generated/dtk-ca
 if [[ ! -s $ca_dir/ca.crt || ! -s $ca_dir/ca.key ]]; then
   echo "cert-manager: no CA in $ca_dir: dtk creates it on every run (scripts/dtk/ingress-tls)" >&2
@@ -54,18 +51,17 @@ fi
 kubectl --kubeconfig $admin_kubeconfig -n cert-manager delete certificate dtk-selfsigned-ca --ignore-not-found
 kubectl --kubeconfig $admin_kubeconfig delete clusterissuer dtk-selfsigned-issuer --ignore-not-found
 
+# create secret with CA cert and key to back the cluster issuer
 kubectl --kubeconfig $admin_kubeconfig -n cert-manager create secret tls dtk-root-secret\
   --cert=$ca_dir/ca.crt --key=$ca_dir/ca.key --dry-run=client -o yaml |\
   kubectl --kubeconfig $admin_kubeconfig apply -f -
 
-# Right after the Helm install, cert-manager's webhook can briefly reject new
-# objects until its CA has been injected, hence the retries.
-
+# immediately after the Helm install, cert-manager's webhook can briefly reject
+# new objects until its CA has been injected, hence the retries.
 xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/ca-cluster-issuer.yaml
 kubectl --kubeconfig $admin_kubeconfig wait clusterissuer/dtk-ca-issuer --for=condition=Ready --timeout=120s
 
+# create ConfigMap kube-public/dtk-ca with the CA cert
 kubectl --kubeconfig $admin_kubeconfig -n kube-public create configmap dtk-ca\
   --from-file=ca.crt=$ca_dir/ca.crt --dry-run=client -o yaml |\
   kubectl --kubeconfig $admin_kubeconfig apply -f -
-
-echo "CA: $ca_dir/ca.crt (import into your browser; in-cluster: clusterissuer dtk-ca-issuer, configmap kube-public/dtk-ca)"
