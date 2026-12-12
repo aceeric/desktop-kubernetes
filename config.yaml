@@ -6,10 +6,6 @@ addons:
     enabled: true
   - name: coredns
     enabled: true
-  - name: ingress-nginx
-    enabled: false
-    ssl-passthrough: false
-    comment: Deprecated
   - name: nginx-gateway-fabric
     enabled: false
     comment: Installs a Gateway in nginx-gateway namespace
@@ -18,11 +14,6 @@ addons:
     comment: The default. Installs a Gateway in istio-ingress namespace
   - name: cert-manager
     enabled: true
-  - name: external-dns
-    enabled: false
-  - name: kube-prometheus-stack
-    enabled: true
-    comment: Requires metrics-server
   - name: mock-oauth2-server
     enabled: false
     comment: For OIDC testing. Requires a Gateway (creates an HTTPRoute)
@@ -37,11 +28,11 @@ addons:
     enabled: true
     gateway-namespace: istio-ingress
     comment: Requires a Gateway (creates an HTTPRoute)
-  - name: kubernetes-dashboard
-    enabled: false
-    comment: Deprecated
   - name: metrics-server
     enabled: true
+  - name: kube-prometheus-stack
+    enabled: true
+    comment: Requires metrics-server
   - name: openebs
     enabled: true
   - name: nfs-provisioner
@@ -71,19 +62,9 @@ vm:
   create-template: true
   template-vmname: alma10.3
 dtkhostsync:
-  # TODO enabled: false
-  # Uncomment when the dtkhostsync service runs on this desktop: dtk then
-  # registers the cluster on create/up and removes it on down/delete, and the
-  # service publishes annotated host names in /etc/hosts. See
-  # dtkhostsync/README.md.
-  #url: http://127.0.0.1:5050
-  # Optional: also publish this name (for path-based routes) as soon as the
-  # cluster is created.
-  #cluster-domain: dtk.io
-dns:
-  domain: dtk.io
-  host-ip:
-  webhook-port: 5000
+  enabled: false
+  url: http://127.0.0.1:5050
+  cluster-domain: dtk.io
 vms:
   - name: vm1
     cpu: 3
