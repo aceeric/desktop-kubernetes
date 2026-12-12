@@ -104,13 +104,13 @@ expects a `cert-manager` `ClusterIssuer`:
 
 Here are dependencies:
 
-| Add-On                | Requires |
-|-----------------------|----------|
-| cert-manager          | Nothing. Serves the desktop-kubernetes ingress CA as ClusterIssuer `dtk-ca-issuer` |
-| istio                 | coredns: istio makes `dtk.io` resolve in-cluster through the coredns add-on's `coredns-custom` import (see the Add-on README). With `tls: 1way` or `mtls`: then `cert-manager` installed before |
-| headlamp              | A Gateway (istio, or nginx-gateway-fabric) |
-| mock-oauth2-server    | A Gateway (istio, or nginx-gateway-fabric) |
-| ociregistry           | If external access enabled, then a Gateway (istio, or nginx-gateway-fabric) |
-| kube-prometheus-stack | metrics-server |
+| Add-On | Depends On | Dep. Type |Comment |
+|--------|------------|-----------|--------|
+| istio | coredns | Required | Istio makes the cluster hostname resolve in-cluster through the coredns add-on's `coredns-custom` `ConfigMap` import |
+| istio | cert-manager | Optional | If istio is configured for `tls`: `1way` (or `mtls`), then requires cert-manager for Gateway cert provisioning |
+| headlamp | istio, or nginx-gateway-fabric | Required | Provisions a Gateway for external access to the UI |
+| mock-oauth2-server | istio, or nginx-gateway-fabric | Required | Provisions a Gateway for external access to the UI |
+| ociregistry | istio, or nginx-gateway-fabric | Optional | If external access enabled, then provision a Gateway to serve the registry for external consumers |
+| kube-prometheus-stack | metrics-server | Required | Node metrics |
 
 [Components and Versions]: components-and-versions.md
