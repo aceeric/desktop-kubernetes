@@ -1,7 +1,7 @@
-# Addons
+# Add-Ons
 
 The Add-ons are Helm workloads that are generally considered useful to a wide
-audience. (There are 1-2 addons that aren't Helm installs, but Helm is the
+audience. (There are 1-2 Add-Ons that aren't Helm installs, but Helm is the
 general rule.)
 
 _Desktop Kubernetes_ supports Add-ons as follows:
@@ -12,6 +12,9 @@ _Desktop Kubernetes_ supports Add-ons as follows:
 3. The CLI loops through all enabled add-ons and simply runs a script named
    `install` in each such directory matching the name of the enabled Add-On.
 4. Order is important. (There's no dependency assertion mechanism.)
+
+Most Add-Ons are relatively straightforward to install and use. Others are
+somewhat complex and so the more complex Add-Ons get a sub-section here.
 
 ## Add-On install scripts
 
@@ -36,7 +39,7 @@ versions.
 
 ## Yaml
 
-All addons support the following:
+All Add-Ons support the following:
 
 ```yaml
 addons:
@@ -46,7 +49,7 @@ addons:
 
 > omitting the addon entry is the same as `enabled: false`.
 
-Some addons support additional attributes. E.g.:
+Some Add-Ons support additional attributes. E.g.:
 
 ```yaml
 addons:
@@ -113,4 +116,4 @@ Here are dependencies:
 | ociregistry | istio, or nginx-gateway-fabric | Optional | If external access enabled, then provision a Gateway to serve the registry for external consumers |
 | kube-prometheus-stack | metrics-server | Required | Node metrics |
 
-[Components and Versions]: components-and-versions.md
+[Components and Versions]: ../components-and-versions.md

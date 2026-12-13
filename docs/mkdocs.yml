@@ -6,9 +6,14 @@ nav:
   - Quick Start: quick-start.md
   - The Command Line: command-line.md
   - Configuration: configuration.md
-  - Add-Ons: add-ons.md
+  - Add-Ons:
+    - Introduction: addons/introduction.md
+    - Istio: addons/istio.md
+    - Mock OAuth2 Server: addons/mock-oauth2-server.md
+    - Nginx Gateway Fabric: addons/nginx-gateway-fabric.md
+    - Ociregistry: addons/ociregistry.md
+  - DTK Host Sync: dtkhostsync.md
   - Ingress CA Bundle: dtk-ca.md
-  - External DNS: external-dns.md
   - Components and Versions: components-and-versions.md
   - Conformance: conformance.md
   - Design: design.md

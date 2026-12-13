@@ -101,10 +101,10 @@ if [[ $tls_mode != none ]]; then
 
   sed -e "s|CONTROLLER_HOSTNAME|$controller_hostname|"\
       -e "s|CONTROLLER_IPS|${controller_ip:+\"$controller_ip\"}|"\
-      $script_dir/certificate-gateway-template.yaml >| certificate-gateway.yaml
+      $script_dir/certificate-gateway-template.yaml >| $script_dir/certificate-gateway.yaml
 
   # cert-manager's webhook may still be settling if its add-on just finished
-  xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f certificate-gateway.yaml
+  xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/certificate-gateway.yaml
 
   kubectl --kubeconfig $admin_kubeconfig\
     -n istio-ingress\

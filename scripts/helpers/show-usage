@@ -72,6 +72,6 @@ done <<< '
 
     Starts the VMs listed in the config.yaml in the CLI dir.
 
-    ./dtk install-addon external-dns
+    ./dtk install-addon headlamp
 
-    Installs the external-dns add-on from scripts/addons.'
+    Installs the headlamp add-on from scripts/addons.'

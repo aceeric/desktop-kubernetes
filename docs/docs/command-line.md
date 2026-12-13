@@ -55,7 +55,7 @@ Like above except re-uses the existing template from a prior cluster creation, a
 Starts the VMs listed in the configuration yaml in the CLI dir.
 
 ```
-./dtk install-addon external-dns
+./dtk install-addon headlamp
 ```
 
-Installs the external-dns add-on from scripts/addons.
+Installs the headlamp add-on from scripts/addons.

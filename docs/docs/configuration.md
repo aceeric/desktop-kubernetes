@@ -6,7 +6,6 @@ The project includes a `config.yaml` file in the repo root that specifies the cl
 |-|-|
 | `addons` | A list of cluster add-ons to install, e.g.: CNI, CoreDNS, etc. |
 | `k8s` | Kubernetes cluster configuration. |
-| `dns` | Configuration for the _External DNS_ Add-On. |
 | `kvm` | KVM configuration. |
 | `vbox` | VirtualBox configuration. |
 | `vm` | VM configuration (common to KVM & VirtualBox.) |
@@ -25,7 +24,6 @@ This section enables or disables the Add-Ons included with the CLI. See the [Add
 | `cilium` | &#10004 |
 | `coredns` | &#10004 |
 | `cert-manager` | &#10004 |
-| `external-dns` | &#x2718 |
 | `headlamp` | &#10004 |
 | `ingress-nginx` | &#x2718 |
 | `kube-prometheus-stack` | &#10004 |
@@ -37,7 +35,7 @@ This section enables or disables the Add-Ons included with the CLI. See the [Add
 | `vcluster` | &#x2718 |
 
 !!! Note
-    The Add-Ons are listed in the order in which they are installed. **This is important.** Notice that the CNI is first, followed by Core DNS for service IP address resolution. The order after that is unimportant.
+    The Add-Ons are listed in the order in which they are installed. **This is important.** Notice that the CNI is first, followed by CoreDNS for service IP address resolution. The order after that is unimportant.
 
 ## The `k8s` Section
 
@@ -69,20 +67,6 @@ k8s:
 ```
 
 With the configuration above, as _Desktop Kubernetes_ is installing `containerd` into each guest, it also configures mirroring at the same time.
-
-## The `dns` Section
-
-The `dns` section configures the External-DNS Add-On. _Desktop Kubernetes_ uses the External-DNS Add-On to watch `Ingress` resources and configure `/etc/hosts` so that when you create an ingress with a host name, the host name is immediately DNS-resolveable. This means that after creating an ingress, you can use the address in your browser.
-
-This requires you to run the included External DNS webhook server. See the [External DNS](external-dns.md) section for details.
-
-| Key | Description |
-|-|-|
-| `domain` | This is a comma-separated list of domain names that the webhook server will manage. E.g.: `dtk.io,mydomain.com`. |
-| `host-ip` | The IP address of your desktop. This will be configured into the `external-dns` Helm chart as the URL of the webhook. |
-| `webhook-port` | The port address of the webhook server running on your desktop. This is also configured into the `external-dns` Helm chart. |
-
-## The `vbox` Section
 
 This section is only used if `virt = virtualbox`
 
