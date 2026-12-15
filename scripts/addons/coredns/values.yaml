@@ -7,10 +7,9 @@ serviceAccount:
   create: true
   name: coredns
 
-# The import plugin below allows additional configuration owned by other add-ons
-# (e.g. istio's dtk.io rewrite), from the optional ConfigMap coredns-custom
-# mounted below. Keys must end in .override. The reload plugin notices changes
-# to imported files.
+# The import plugin below imports additional configuration owned by other
+# add-ons from the optional ConfigMap coredns-custom mounted below. Keys must
+# end in .override. The reload plugin notices changes to imported files.
 
 servers:
 - zones:
