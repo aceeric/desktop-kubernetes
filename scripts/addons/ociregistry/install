@@ -11,7 +11,12 @@ config=$1
 CHART_VER=2.3.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Get settings from configuration yaml
 gw_ns=$(yq '(.addons[] | select(.name == "ociregistry") | .["gateway-namespace"]) // "istio-ingress"' $config)
+ps_enabled=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["enabled"]) // "false"' $config)
+ps_sclass=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["sclass"]) // ""' $config)
+ps_storage=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["storage"]) // ""' $config)
 
 url=oci://quay.io/appzygy/helm-charts/ociregistry
 tarball=ociregistry-$CHART_VER.tgz
@@ -45,8 +50,12 @@ if [[ "$containerd_mirror_enabled" == "true" ]]; then
   done
 fi
 
-sed "s|GWNAMESPACE|$gw_ns|g" $script_dir/values-template.yaml >|\
-  $script_dir/values.yaml
+sed -e "s|GWNAMESPACE|$gw_ns|g"\
+    -e "s|PS_ENABLED|$ps_enabled|g"\
+    -e "s|PS_SCLASS|$ps_sclass|g"\
+    -e "s|PS_STORAGE|$ps_storage|g"\
+    $script_dir/values-template.yaml >|\
+    $script_dir/values.yaml
 
 admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 helm upgrade --install ociregistry $DTKBASE/binaries/$tarball\

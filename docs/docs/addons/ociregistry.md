@@ -1,7 +1,7 @@
 # Ociregistry
 
 This add-on installs my pull-through registry: [ociregistry]. The configuration
-supports two values in the configuration yaml:
+supports these values in the configuration yaml:
 
 ## `image-path`
 
@@ -21,6 +21,16 @@ started without an image and if `containerd` is configured to mirror, it won't
 be able to start the Ociregistry pod without the image already in `containerd`
 cache.
 
+## `persistence`
+
+The persistence key and sub-keys allow to configure a PV. Otherwise ephemeral Pod
+storage is used. The sub-keys are:
+
+- `enabled`: Enables persistent storage. (False if omitted.)
+- `sclass`: The storage class.
+- `storage`: The amount of storage.
+
+
 Example:
 
 ```yaml
@@ -29,11 +39,15 @@ addons:
     enabled: true
     image-path: binaries/ociregistry-image-1.12.3.tar
     containerd-mirror-enabled: true
+    persistence:
+      enabled: true
+      sclass: openebs-hostpath
+      storage: 5Gi
 ```
 
 ## Ingress
 
-Key things to be aware of:
+Things to be aware of:
 
 1. At this time, only the Kubernetes Gateway API is supported for ingress. This
    means that you must install the `istio` or the `nginx-gateway-fabric` addon
@@ -41,9 +55,6 @@ Key things to be aware of:
    hand-edit...)
 2. If you enable metrics, then the Ociregistry chart **requires** the
    `kube-prometheus-stack` addon to be installed first.
-3. By default, the add-on installs with ephemeral pod storage as a way to
-   evaluate the the add-on. Modify the add-on values as needed for storage
-   persistence.
 
 The helm values specify an `HTTPRoute` with a host name of `ociregistry.io`. The
 registry serves on `/`. The reason is that some tools (the Docker CLI) have

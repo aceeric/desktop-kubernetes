@@ -22,6 +22,10 @@ addons:
     enabled: false
     image-path:
     containerd-mirror-enabled: false
+    persistence:
+      enabled: true
+      sclass: openebs-hostpath
+      storage: 5Gi
     gateway-namespace: istio-ingress
     comment: Requires a Gateway (creates an HTTPRoute)
   - name: headlamp
