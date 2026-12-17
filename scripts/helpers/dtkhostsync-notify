@@ -30,7 +30,7 @@ if [[ $enabled == false || -z $url ]]; then
 fi
 
 name=$(basename $GENERATED)
-kubeconfig=$DTKBASE/$GENERATED/kubeconfig/admin.kubeconfig
+kubeconfig=$GENERATED/kubeconfig/admin.kubeconfig
 domain=$(yq '.dtkhostsync.cluster-domain // ""' $config)
 method=
 
