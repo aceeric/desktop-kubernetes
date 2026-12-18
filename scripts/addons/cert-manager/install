@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 #
-# Helm-installs cert manager, then creates a ClusterIssuer "dtk-ca-issuer",
+# Helm-installs cert manager, then creates a ClusterIssuer `dtk-ca-issuer`,
 # which signs certificates with the desktop-kubernetes ingress CA at:
 #
 #   $DTKBASE/generated/dtk-ca/ca.crt, ca.key
 # 
-# Background: the dtk CLI creates the CA via scripts/dtk/ingress-tls at distro
+# Background: the dtk CLI creates the CA via `scripts/dtk/ingress-tls` at distro
 # scope: every cluster and every rebuild uses the same one.
 #
-# Also publishes the CA certificate (not the key) as ConfigMap
-# kube-public/dtk-ca, key ca.crt, for workloads that must trust certificates
-# from this CA. Note: Pods can't mount a ConfigMap from another namespace, so
-# copy it where needed.
+# After creating the `ClusterIssuer`, the addon also publishes the CA
+# certificate (not the key) as ConfigMap `kube-public/dtk-ca`, key `ca.crt`, for
+# workloads that must trust certificates from this CA. Note: Pods can't mount a
+# ConfigMap from another namespace, so workloads that want it must copy it where
+# needed.
 #
-# The add-on finishes only when dtk-ca-issuer is Ready, so add-ons installed
-# after it (e.g. istio with tls: 1way or mtls) can immediately request
-# certificates.
+# The add-on finishes only when `dtk-ca-issuer` is `Ready`, so add-ons installed
+# after it can immediately request certificates.
 #
 
 set -e
@@ -37,7 +37,7 @@ helm upgrade --install cert-manager $tgz\
   --values $script_dir/values.yaml\
   --wait
 
-# verify CA exists
+# verify distro-level CA exists
 ca_dir=$DTKBASE/generated/dtk-ca
 if [[ ! -s $ca_dir/ca.crt || ! -s $ca_dir/ca.key ]]; then
   echo "cert-manager: no CA in $ca_dir: dtk creates it on every run (scripts/dtk/ingress-tls)" >&2
