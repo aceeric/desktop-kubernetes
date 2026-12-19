@@ -31,3 +31,5 @@ helm upgrade --install ingress-nginx $tgz\
   --values $script_dir/values.yaml\
   --values $script_dir/extra-values.yaml\
   --wait
+
+echo "NOTE: ingress-nginx is deprecated and not being actively updated. Prefer istio or nginx-gateway-fabric." >&2

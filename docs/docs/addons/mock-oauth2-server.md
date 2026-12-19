@@ -177,3 +177,62 @@ A restart invalidates outstanding authorization codes and refresh tokens; users
 just log in again.
 
 [navikt/mock-oauth2-server]: https://github.com/navikt/mock-oauth2-server
+
+## Troubleshoot with curl
+
+You can get a token manually to test token issuance:
+
+```sh
+ISS=https://dtk.io:8443/mock-oauth2-server/kube-term
+CA=<repo root>/generated/dtk-ca/ca.crt
+```
+
+Discovery - the issuer it reports must equal `$ISS` exactly, or OIDC clients will
+reject it:
+
+```sh
+curl -s --cacert $CA $ISS/.well-known/openid-configuration | jq -r .issuer
+```
+
+Signing keys:
+
+```sh
+curl -s --cacert $CA $ISS/jwks | jq '.keys[].kid'
+```
+
+A real token, no browser needed: the client_credentials grant (any client ID and
+secret are accepted):
+
+```sh
+curl -s --cacert $CA -u kube-term:x -d grant_type=client_credentials -d scope=openid \
+  $ISS/token | jq -r .access_token | cut -d. -f2 | base64 -d 2>/dev/null | jq '{iss,sub,aud}'
+```
+
+## Troubleshoot with curl from the cluster
+
+```
+kubectl run oidc-check --rm -i\
+  --restart=Never\
+  --image=curlimages/curl --\
+  curl -sk https://dtk.io:8443/mock-oauth2-server/kube-term/.well-known/openid-configuration
+```
+
+Output (if successful):
+
+```json
+{
+  "issuer" : "https://dtk.io:8443/mock-oauth2-server/kube-term",
+  "authorization_endpoint" : "https://dtk.io:8443/mock-oauth2-server/kube-term/authorize",
+  "end_session_endpoint" : "https://dtk.io:8443/mock-oauth2-server/kube-term/endsession",
+  "revocation_endpoint" : "https://dtk.io:8443/mock-oauth2-server/kube-term/revoke",
+  "token_endpoint" : "https://dtk.io:8443/mock-oauth2-server/kube-term/token",
+  "userinfo_endpoint" : "https://dtk.io:8443/mock-oauth2-server/kube-term/userinfo",
+  "jwks_uri" : "https://dtk.io:8443/mock-oauth2-server/kube-term/jwks",
+  "introspection_endpoint" : "https://dtk.io:8443/mock-oauth2-server/kube-term/introspect",
+  "response_types_supported" : [ "code" ],
+  "response_modes_supported" : [ "query", "fragment", "form_post" ],
+  "subject_types_supported" : [ "public" ],
+  "id_token_signing_alg_values_supported" : [ "RS256" ],
+  "code_challenge_methods_supported" : [ "plain", "S256" ]
+}
+```

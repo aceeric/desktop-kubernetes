@@ -19,3 +19,5 @@ helm upgrade --install kubernetes-dashboard $tgz\
   --kubeconfig $admin_kubeconfig\
   --values $script_dir/values.yaml\
   --wait
+
+echo "NOTE: kubernetes-dashboard is deprecated and not being actively updated. Prefer headlamp." >&2
