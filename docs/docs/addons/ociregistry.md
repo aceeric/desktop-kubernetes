@@ -45,20 +45,27 @@ addons:
       storage: 5Gi
 ```
 
+## `http-route`
+
+Defaults to `true`: the add-on creates an `HTTPRoute` on the cluster Gateway
+(see "Ingress" below). Set it to `false` when the registry only serves inside
+the cluster, e.g. as the `containerd` mirror (`containerd-mirror-enabled`),
+which reaches it through its NodePort on each host. Then no Gateway is needed,
+and `gateway-namespace` is ignored.
+
 ## Ingress
 
 1. At this time, only the Kubernetes Gateway API is supported for ingress. This
-   means that you must install the `istio` or the `nginx-gateway-fabric` addon
-   **before** this add-on.
+   means that, unless `http-route` is `false`, you must install the `istio` or
+   the `nginx-gateway-fabric` addon **before** this add-on.
 2. If you enable metrics exposition for _Ociregistry_, then the Ociregistry
    chart **requires** the `kube-prometheus-stack` addon to be installed first.
 
 The helm values specify an `HTTPRoute` with a host name of `ociregistry.dtk.io`.
 registry serves on `/`. The reason is that some tools (the Docker CLI) have
-trouble with a registry serving on anything other than `/`. Ingress is optional.
-If you're installing the registry exclusively as an in-cluster mirror then you
-don't need access to the registry externally but its installed with external
-access anyway.
+trouble with a registry serving on anything other than `/`. Ingress is optional:
+if you're installing the registry exclusively as an in-cluster mirror, set
+`http-route: false`.
 
 With the ingress so configured you can test the registry by pulling through it:
 `docker pull ociregistry.io/docker.io/hello-world:latest`.

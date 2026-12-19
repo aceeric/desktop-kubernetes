@@ -17,6 +17,14 @@ gw_ns=$(yq '(.addons[] | select(.name == "ociregistry") | .["gateway-namespace"]
 ps_enabled=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["enabled"]) // "false"' $config)
 ps_sclass=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["sclass"]) // ""' $config)
 ps_storage=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["storage"]) // ""' $config)
+# http-route: false serves the registry in-cluster only (no HTTPRoute). yq's //
+# treats false as unset, so test for false explicitly.
+http_route=$(yq '.addons[] | select(.name == "ociregistry") | .["http-route"]' $config)
+if [[ "$http_route" == false ]]; then
+  http_route=false
+else
+  http_route=true
+fi
 
 url=oci://quay.io/appzygy/helm-charts/ociregistry
 tarball=ociregistry-$CHART_VER.tgz
@@ -51,6 +59,7 @@ if [[ "$containerd_mirror_enabled" == "true" ]]; then
 fi
 
 sed -e "s|GWNAMESPACE|$gw_ns|g"\
+    -e "s|HTTP_ROUTE|$http_route|g"\
     -e "s|PS_ENABLED|$ps_enabled|g"\
     -e "s|PS_SCLASS|$ps_sclass|g"\
     -e "s|PS_STORAGE|$ps_storage|g"\
