@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#
+# Remove all events from all namespaces. During cluster generation it many noisy
+# and (seemingly unimportant) events are generated and we don't want to see those in
+# the cluster dashboard.
+#
+
+kubectl get ns -ocustom-columns=NAME:metadata.name --no-headers | while read ns; do
+  echo "cleaning events for namespace $ns"
+  kubectl -n $ns delete event --all &>/dev/null
+done
