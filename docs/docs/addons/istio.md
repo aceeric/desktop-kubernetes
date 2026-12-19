@@ -38,8 +38,9 @@ TLS support allows testing common on-site use cases.
 
 ## Configuration
 
-In `config.yaml`, set `nginx-gateway-fabric.enabled=false` (the two add-ons both
-want host ports 80 on the controller, so enable only one):
+In `config.yaml`, set `nginx-gateway-fabric.enabled=false`: the two add-ons both
+bind the controller's host ports and own the in-cluster DNS rewrite of the
+ingress domain, so each refuses to install while the other is enabled:
 
 ```yaml
   - name: cert-manager
@@ -180,7 +181,7 @@ browser's client certificate are files the `dtk` CLI manages:
 | What | Where | Notes |
 |------|-------|-------|
 | The CA | `generated/dtk-ca/ca.crt`, `ca.key` | Created by `dtk` itself (`scripts/dtk/ingress-tls`, run on every `dtk` command) when missing, then reused by every cluster and every rebuild: import `ca.crt` into your browser to verify certs presented by cluster workloads. ECDSA P-256, 10 years, "desktop-kubernetes gateway CA" ("dtk.io gateway CA" if an earlier `dtk` created it). In-cluster: Secret `cert-manager/dtk-root-secret` behind ClusterIssuer `dtk-ca-issuer`, and ConfigMap `kube-public/dtk-ca` (see the cert-manager add-on). |
-| The https listeners' certificate | Secret `istio-ingress/dtk-gateway-tls`, from Certificate `dtk-gateway-tls` (`certificate-gateway-template.yaml`) | For the ingress domain and the names under it (`k8s.ingress-domain`, e.g. `dtk.io`, `*.dtk.io`), the controller's host name and its IP. cert-manager renews it (90-day lifetime); Istio picks up the new Secret without restarting anything. |
+| The https listeners' certificate | Secret `istio-ingress/dtk-gateway-tls`, from Certificate `dtk-gateway-tls` (`scripts/addons/helpers/certificate-gateway-template.yaml`, shared with the `nginx-gateway-fabric` add-on) | For the ingress domain and the names under it (`k8s.ingress-domain`, e.g. `dtk.io`, `*.dtk.io`), the controller's host name and its IP. cert-manager renews it (90-day lifetime); Istio picks up the new Secret without restarting anything. |
 | The client CA (`mtls` only) | ConfigMap `istio-ingress/dtk-ca` | The CA the gateway's certificate chains to, taken from the `ca.crt` cert-manager stores in `dtk-gateway-tls`. Referenced by the Gateway's `spec.tls.frontend`. |
 | Your browser's client certificate (`mtls` only) | `generated/dtk-ca/client/dtk-user.p12`, password `dtk` (also `dtk-user.crt`, `dtk-user.key`) | Created by `dtk` alongside the CA (`scripts/dtk/ingress-tls`): `CN=dtk-user`, client use only, 10 years. Recreated only if a file is missing or the CA changed. It works with every cluster's gateway, so one import lasts. |
 

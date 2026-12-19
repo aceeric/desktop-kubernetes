@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+#
+# Makes the cluster's ingress domain (k8s.ingress-domain, e.g. dtk.io) and
+# every name under it (e.g. ociregistry.dtk.io) resolve inside the cluster to
+# a gateway add-on's Service, so pods reach http(s)://dtk.io/... exactly as
+# browsers do, without a cluster-external DNS. Usage:
+#
+#   gateway-dns <config.yaml> <gateway Service FQDN>
+#
+# e.g. gateway-dns config.yaml dtk-gateway-istio.istio-ingress.svc.cluster.local
+#
+# This works in tandem with the coredns add-on, which imports
+# /etc/coredns/custom/*.override from an optional ConfigMap "coredns-custom"
+# it mounts from the kube-system namespace: this script writes that
+# ConfigMap. "answer auto" puts the name that was asked for back in the
+# answer. Only one gateway add-on can own the ConfigMap, which is why istio
+# and nginx-gateway-fabric refuse to be enabled together (gateway-exclusive).
+# This was added to support the mock OIDC add-on but is generally useful.
+#
+
+set -e
+
+config=$1
+service=$2
+
+admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
+ingress_domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
+
+domain_re=${ingress_domain//./\\.}
+rewrite="rewrite stop {
+  name regex ^(.+\\.)?$domain_re\\.\$ $service. answer auto
+}"
+
+kubectl --kubeconfig $admin_kubeconfig -n kube-system create configmap coredns-custom\
+  --from-literal=dtk-gateway.override="$rewrite"\
+  --dry-run=client -o yaml | kubectl --kubeconfig $admin_kubeconfig apply -f -
+
+echo "in-cluster dns: $ingress_domain and *.$ingress_domain -> $service"

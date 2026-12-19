@@ -1,8 +1,47 @@
 # Nginx Gateway Fabric
 
-This addon installs Nginx Gateway Fabric (NGF) and configures one `Gateway` resource called `dtk-gateway` for all cluster workloads. This causes NGF to create a proxy pod on the control plane that listens on **host port 80**. This means that in order to access your workloads, you go through the control plane node.
+This addon installs Nginx Gateway Fabric (NGF) and configures one `Gateway` resource called `dtk-gateway` for all cluster workloads. This causes NGF to create a proxy pod on the control plane that listens on **host port 80** (and 443, 8443 with `tls: 1way` or `mtls`). This means that in order to access your workloads, you go through the control plane node.
 
 > It is possible to configure NGF to create gateway proxies as `DaemonSets` which enables network traffic on all cluster nodes. This add-on elected to create the proxies as `Deployments` bound to the control plane since that's a lighter weight approach and doesn't impact the ability to access workloads running on other nodes.
+
+## Configuration
+
+```yaml
+  - name: cert-manager
+    enabled: true # required with tls: 1way or mtls; before nginx-gateway-fabric
+  - name: nginx-gateway-fabric
+    enabled: true
+    tls: none     # optional: none (default), 1way or mtls
+  - name: istio
+    enabled: false
+```
+
+Enable only one of `nginx-gateway-fabric` and `istio`: both bind the
+controller's host ports and own the in-cluster DNS rewrite of the ingress
+domain, so each refuses to install while the other is enabled.
+
+The `Gateway`, its proxy and its TLS Secret are in namespace `nginx-gateway`.
+Add-ons that attach routes (e.g. headlamp, mock-oauth2-server, ociregistry)
+need `gateway-namespace: nginx-gateway`.
+
+## TLS
+
+The `tls` setting works exactly like the `istio` add-on's (see its "TLS"
+section for the details): the same listeners (`http` on 80, `https` on 443,
+`https-no-client-cert` on 8443), the same certificate from the cert-manager
+add-on's ClusterIssuer `dtk-ca-issuer` (Secret `nginx-gateway/dtk-gateway-tls`),
+and with `mtls` the same client certificate check on 443 against ConfigMap
+`nginx-gateway/dtk-ca`, with 8443 exempted. NGF supports the Gateway's client
+certificate validation (`spec.tls.frontend`) since 2.6. The certificate logic is
+shared with `istio` in `scripts/addons/helpers`. With `tls: 1way` or `mtls`, the
+proxy also binds 443 and 8443 as host ports (`values-tls.yaml`).
+
+## The ingress domain inside the cluster
+
+Like `istio`, the add-on writes ConfigMap `kube-system/coredns-custom`, so
+inside the cluster the ingress domain (`k8s.ingress-domain`, e.g. `dtk.io`) and
+every name under it resolve to the gateway's Service,
+`dtk-gateway-nginx.nginx-gateway.svc.cluster.local`.
 
 ## Details
 

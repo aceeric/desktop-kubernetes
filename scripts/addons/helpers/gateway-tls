@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+#
+# The TLS assets of a gateway add-on's Gateway "dtk-gateway" (istio,
+# nginx-gateway-fabric). Usage:
+#
+#   gateway-tls <config.yaml> <add-on name> <gateway namespace> <none|1way|mtls>
+#
+# With 1way or mtls:
+#
+#   - checks that the cert-manager add-on is enabled and its ClusterIssuer
+#     dtk-ca-issuer (the desktop-kubernetes CA, $DTKBASE/generated/dtk-ca/ca.crt:
+#     import it into your browser) is ready
+#   - issues Certificate dtk-gateway-tls into Secret dtk-gateway-tls in the
+#     gateway namespace, for the cluster's k8s.ingress-domain, the names under
+#     it, and the controller's host name and IP
+#     (certificate-gateway-template.yaml)
+#
+# With mtls also:
+#
+#   - creates ConfigMap dtk-ca (key ca.crt) in the gateway namespace, the CA
+#     the Gateway checks client certificates against
+#
+# With none: nothing.
+#
+
+set -e
+
+config=$1
+addon=$2
+namespace=$3
+tls_mode=$4
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+if [[ $tls_mode == none ]]; then
+  exit 0
+fi
+
+admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
+ingress_domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
+
+cert_mgr_enabled=$(yq '(.addons[] | select(.name == "cert-manager") | .enabled) // false' $config)
+
+if [[ $cert_mgr_enabled != true ]]; then
+  echo "$addon: tls: $tls_mode needs the cert-manager add-on: enable it in $config, listed before $addon" >&2
+  exit 1
+fi
+
+if ! kubectl --kubeconfig $admin_kubeconfig\
+     api-resources --api-group=cert-manager.io -o name |
+     grep -q '^clusterissuers' ||
+   ! xec retry 10 3 kubectl --kubeconfig $admin_kubeconfig\
+     get clusterissuer dtk-ca-issuer -o name >/dev/null 2>&1 ||
+   ! kubectl --kubeconfig $admin_kubeconfig\
+     wait clusterissuer/dtk-ca-issuer\
+     --for=condition=Ready --timeout=120s; then
+  echo "$addon: clusterissuer dtk-ca-issuer isn't ready" >&2
+  exit 1
+fi
+
+controller_hostname=$(yq .vms[0].name $config)
+virt=$(yq .virt $config)
+controller_ip=$(xec $virt/get-vm-ip $controller_hostname 2>/dev/null || true)
+
+certificate=$(mktemp)
+trap 'rm -f "$certificate"' EXIT
+
+sed -e "s|GATEWAY_NAMESPACE|$namespace|g"\
+    -e "s|INGRESS_DOMAIN|$ingress_domain|g"\
+    -e "s|CONTROLLER_HOSTNAME|$controller_hostname|"\
+    -e "s|CONTROLLER_IPS|${controller_ip:+\"$controller_ip\"}|"\
+    $script_dir/certificate-gateway-template.yaml >| $certificate
+
+# cert-manager's webhook may still be settling if its add-on just finished
+xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $certificate
+
+kubectl --kubeconfig $admin_kubeconfig\
+  -n $namespace\
+  wait certificate/dtk-gateway-tls --for=condition=Ready --timeout=120s
+
+echo "gateway certificate: secret $namespace/dtk-gateway-tls (CA: $DTKBASE/generated/dtk-ca/ca.crt)"
+
+if [[ $tls_mode == mtls ]]; then
+  # we must verify client certs so create the CA ConfigMap the mtls Gateway
+  # references
+  ca_crt=$(kubectl --kubeconfig $admin_kubeconfig\
+    -n $namespace get secret dtk-gateway-tls -o jsonpath='{.data.ca\.crt}' | base64 -d)
+
+  if [[ -z "$ca_crt" ]]; then
+    echo "$addon: secret $namespace/dtk-gateway-tls has no ca.crt" >&2
+    exit 1
+  fi
+
+  printf '%s\n' "$ca_crt" |\
+    kubectl --kubeconfig $admin_kubeconfig\
+      -n $namespace create configmap dtk-ca\
+      --from-file=ca.crt=/dev/stdin --dry-run=client -o yaml |\
+      kubectl --kubeconfig $admin_kubeconfig apply -f -
+
+  # Client certificate is made by dtk CLI at distro scope
+  # (scripts/dtk/ingress-tls) from the same CA so it works with every cluster.
+  # Earlier versions of the istio add-on issued it in-cluster so remove the
+  # cert and its secret.
+  kubectl --kubeconfig $admin_kubeconfig -n $namespace delete certificate dtk-user --ignore-not-found
+  kubectl --kubeconfig $admin_kubeconfig -n $namespace delete secret dtk-user-client-cert --ignore-not-found
+
+  echo "client certificate: $DTKBASE/generated/dtk-ca/client/dtk-user.p12 (password: dtk; import into your browser under Your Certificates)"
+fi

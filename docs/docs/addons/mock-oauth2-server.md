@@ -123,7 +123,9 @@ is handy for testing that a client rejects bad tokens:
 ## Reaching it from inside the cluster
 
 A CoreDNS rewrite resolves `dtk.io` (and names under it) to the cluster
-gateway's `Service`. The `istio` add-on sets this up, in ConfigMap
+gateway's `Service`. The `istio` add-on sets this up (the `nginx-gateway-fabric`
+add-on the same, with its Service
+`dtk-gateway-nginx.nginx-gateway.svc.cluster.local`), in ConfigMap
 `kube-system/coredns-custom`:
 
 ```shell

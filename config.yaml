@@ -8,10 +8,10 @@ addons:
     enabled: true
   - name: nginx-gateway-fabric
     enabled: false
-    comment: Installs a Gateway in nginx-gateway namespace
+    comment: Installs a Gateway in nginx-gateway namespace. Enable only one of nginx-gateway-fabric and istio
   - name: istio
     enabled: true
-    comment: The default. Installs a Gateway in istio-ingress namespace
+    comment: The default. Installs a Gateway in istio-ingress namespace. Enable only one of istio and nginx-gateway-fabric
   - name: cert-manager
     enabled: true
   - name: mock-oauth2-server

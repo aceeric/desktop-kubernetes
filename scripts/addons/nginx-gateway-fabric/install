@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #
-# Helm-installs Nginx Gateway Fabric. CRD install based on:
+# Helm-installs Nginx Gateway Fabric and creates Gateway "dtk-gateway" for all
+# cluster workloads, with listeners that depend on the TLS mode, exactly like
+# the istio add-on (tls: none, 1way or mtls). CRD install based on:
 # https://docs.nginx.com/nginx-gateway-fabric/get-started/
 #
 # Note: the chart creates a gatewayclass "nginx" by default.
@@ -14,6 +16,21 @@ CHART_VER=2.9.1
 CRDS_VER=1.7.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# only one gateway add-on
+xec gateway-exclusive $config nginx-gateway-fabric
+
+# validate tls mode
+
+tls_mode=$(yq '(.addons[] | select(.name == "nginx-gateway-fabric") | .tls) // "none"' $config)
+case "$tls_mode" in
+  none|1way|mtls)
+    ;;
+  *)
+    echo "nginx-gateway-fabric: invalid tls '$tls_mode' in $config (expected none, 1way or mtls)" >&2;
+    exit 1
+    ;;
+esac
 
 url=oci://ghcr.io/nginx/charts/nginx-gateway-fabric
 tarball=nginx-gateway-fabric-$CHART_VER.tgz
@@ -34,9 +51,35 @@ if ! kubectl --kubeconfig $admin_kubeconfig api-resources | grep -q gateway.netw
   done
 fi
 
+# with https listeners the proxy binds their ports too
+tls_values=()
+if [[ $tls_mode != none ]]; then
+  tls_values=(--values $script_dir/values-tls.yaml)
+fi
+
 helm upgrade --install nginx-gateway-fabric $DTKBASE/binaries/$tarball\
   --namespace nginx-gateway\
   --create-namespace\
   --kubeconfig $admin_kubeconfig\
   --values $script_dir/values.yaml\
+  "${tls_values[@]}"\
   --wait
+
+# Certificates for the https listeners (and, for mtls, the client CA), shared
+# with the istio add-on: scripts/addons/helpers/gateway-tls.
+
+xec gateway-tls $config nginx-gateway-fabric nginx-gateway $tls_mode
+
+kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-$tls_mode.yaml
+
+echo "gateway nginx-gateway/dtk-gateway: tls: $tls_mode"
+
+echo "waiting for gateway nginx-gateway/dtk-gateway to be programmed"
+kubectl --kubeconfig $admin_kubeconfig\
+  -n nginx-gateway wait gateway/dtk-gateway\
+  --for=condition=Programmed --timeout=300s
+
+# In-cluster DNS for the ingress domain and the names under it, shared with
+# the istio add-on: scripts/addons/helpers/gateway-dns.
+
+xec gateway-dns $config dtk-gateway-nginx.nginx-gateway.svc.cluster.local

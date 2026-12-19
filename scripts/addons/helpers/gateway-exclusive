@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#
+# Fails if both gateway add-ons (istio, nginx-gateway-fabric) are enabled:
+# each creates Gateway "dtk-gateway", binds the controller's host ports, and
+# owns the in-cluster DNS rewrite of the ingress domain (gateway-dns). Usage:
+#
+#   gateway-exclusive <config.yaml> <this add-on>
+#
+
+config=$1
+addon=$2
+
+case $addon in
+  istio) other=nginx-gateway-fabric ;;
+  nginx-gateway-fabric) other=istio ;;
+  *) echo "gateway-exclusive: unknown add-on '$addon'" >&2; exit 1 ;;
+esac
+
+other_enabled=$(yq "(.addons[] | select(.name == \"$other\") | .enabled) // false" $config)
+
+if [[ $other_enabled == true ]]; then
+  echo "$addon: the $other add-on is enabled too in $config: enable only one gateway add-on" >&2
+  exit 1
+fi

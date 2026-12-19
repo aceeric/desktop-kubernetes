@@ -1,0 +1,69 @@
+# Gateway for tls: mtls. The same as the istio add-on's gateway-mtls.yaml.
+#
+# Like 1way, plus mutual TLS on port 443: the gateway requires a client
+# certificate signed by the add-on's CA (ConfigMap dtk-ca, key ca.crt, in this
+# namespace) and refuses the TLS handshake without one. Browsers then ask the
+# user to pick a certificate.
+#
+# Client certificate validation is configured for the whole Gateway
+# (spec.tls.frontend, supported by NGF since 2.6), per port, not per listener
+# or host name: browsers may reuse one connection for several host names
+# covered by the same certificate, which would get around a per-host-name
+# requirement. Different ports never share a connection.
+#
+# Port 8443 ("https-no-client-cert") is exempted, for clients that have no
+# certificate: e.g. kube-term's front calling the IdP (mock-oauth2-server),
+# and the browser's visit to the IdP's login page.
+#
+# NGF runs its proxy for this Gateway on the controller node, binding the
+# ports as host ports (values.yaml, values-tls.yaml).
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: dtk-gateway
+  namespace: nginx-gateway
+spec:
+  gatewayClassName: nginx
+  tls:
+    frontend:
+      default:
+        validation:
+          mode: AllowValidOnly
+          caCertificateRefs:
+          - group: ""
+            kind: ConfigMap
+            name: dtk-ca
+      perPort:
+      - port: 8443
+        tls: {}
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: dtk-gateway-tls
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-no-client-cert
+    protocol: HTTPS
+    port: 8443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: dtk-gateway-tls
+    allowedRoutes:
+      namespaces:
+        from: All

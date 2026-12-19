@@ -1,0 +1,51 @@
+# Gateway for tls: 1way. The same as the istio add-on's gateway-1way.yaml.
+#
+# HTTP on 80, and TLS terminated with the add-on's server certificate on 443
+# and 8443. Clients verify the gateway; the gateway doesn't ask clients for a
+# certificate.
+#
+# 8443 ("https-no-client-cert") is the same as 443 in this mode. It exists so
+# that URLs on it stay the same when you switch to tls: mtls, where it stays
+# open to clients without a certificate (see gateway-mtls.yaml). Use it for
+# endpoints in-cluster clients must reach, e.g. the IdP.
+#
+# NGF runs its proxy for this Gateway on the controller node, binding the
+# ports as host ports (values.yaml, values-tls.yaml).
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: dtk-gateway
+  namespace: nginx-gateway
+spec:
+  gatewayClassName: nginx
+  listeners:
+  - name: http
+    protocol: HTTP
+    port: 80
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https
+    protocol: HTTPS
+    port: 443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: dtk-gateway-tls
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https-no-client-cert
+    protocol: HTTPS
+    port: 8443
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - kind: Secret
+        group: ""
+        name: dtk-gateway-tls
+    allowedRoutes:
+      namespaces:
+        from: All

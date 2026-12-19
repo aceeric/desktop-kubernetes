@@ -1,0 +1,11 @@
+# Added by ./install with tls: 1way or mtls: the gateway proxy binds the
+# https listeners' ports (443, 8443) as host ports too.
+nginx:
+  container:
+    hostPorts:
+     - containerPort: 80
+       port: 80
+     - containerPort: 443
+       port: 443
+     - containerPort: 8443
+       port: 8443

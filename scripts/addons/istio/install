@@ -17,13 +17,15 @@ CRDS_VER=1.7.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
+# only one gateway add-on
+xec gateway-exclusive $config istio
+
 for chart in base istiod; do
   url=https://istio-release.storage.googleapis.com/charts/$chart-$CHART_VER.tgz
   xec download-obj --url=$url --dest=$DTKBASE/binaries/istio-$chart-$CHART_VER.tgz
 done
 
 admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
-ingress_domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
 
 # validate tls mode
 
@@ -72,74 +74,10 @@ helm upgrade --install istiod $DTKBASE/binaries/istio-istiod-$CHART_VER.tgz\
 kubectl --kubeconfig $admin_kubeconfig create namespace istio-ingress --dry-run=client -o yaml |\
   kubectl --kubeconfig $admin_kubeconfig apply -f -
 
-# Certificates for the https listeners, from the cert-manager add-on's
-# ClusterIssuer dtk-ca-issuer (the desktop-kubernetes CA,
-# $DTKBASE/generated/dtk-ca/ca.crt: import it into your browser).
+# Certificates for the https listeners (and, for mtls, the client CA), shared
+# with the nginx-gateway-fabric add-on: scripts/addons/helpers/gateway-tls.
 
-if [[ $tls_mode != none ]]; then
-  cert_mgr_enabled=$(yq '(.addons[] | select(.name == "cert-manager") | .enabled) // false' $config)
-
-  if [[ $cert_mgr_enabled != true ]]; then
-    echo "istio: tls: $tls_mode needs the cert-manager add-on: enable it in $config, listed before istio" >&2
-    exit 1
-  fi
-
-  if ! kubectl --kubeconfig $admin_kubeconfig\
-       api-resources --api-group=cert-manager.io -o name |
-       grep -q '^clusterissuers' ||
-     ! xec retry 10 3 kubectl --kubeconfig $admin_kubeconfig\
-       get clusterissuer dtk-ca-issuer -o name >/dev/null 2>&1 ||
-     ! kubectl --kubeconfig $admin_kubeconfig\
-       wait clusterissuer/dtk-ca-issuer\
-       --for=condition=Ready --timeout=120s; then
-    echo "istio: clusterissuer dtk-ca-issuer isn't ready" >&2
-    exit 1
-  fi
-
-  controller_hostname=$(yq .vms[0].name $config)
-  virt=$(yq .virt $config)
-  controller_ip=$(xec $virt/get-vm-ip $controller_hostname 2>/dev/null || true)
-
-  sed -e "s|INGRESS_DOMAIN|$ingress_domain|g"\
-      -e "s|CONTROLLER_HOSTNAME|$controller_hostname|"\
-      -e "s|CONTROLLER_IPS|${controller_ip:+\"$controller_ip\"}|"\
-      $script_dir/certificate-gateway-template.yaml >| $script_dir/certificate-gateway.yaml
-
-  # cert-manager's webhook may still be settling if its add-on just finished
-  xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/certificate-gateway.yaml
-
-  kubectl --kubeconfig $admin_kubeconfig\
-    -n istio-ingress\
-    wait certificate/dtk-gateway-tls --for=condition=Ready --timeout=120s
-
-  echo "gateway certificate: secret istio-ingress/dtk-gateway-tls (CA: $DTKBASE/generated/dtk-ca/ca.crt)"
-fi
-
-if [[ $tls_mode == mtls ]]; then
-  # we must verify client certs so create CA ConfigMap ref'd by gateway-mtls.yaml
-  ca_crt=$(kubectl --kubeconfig $admin_kubeconfig\
-    -n istio-ingress get secret dtk-gateway-tls -o jsonpath='{.data.ca\.crt}' | base64 -d)
-
-  if [[ -z "$ca_crt" ]] then
-    echo "istio: secret istio-ingress/dtk-gateway-tls has no ca.crt" >&2
-    exit 1
-  fi
-
-  printf '%s\n' "$ca_crt" |\
-    kubectl --kubeconfig $admin_kubeconfig\
-      -n istio-ingress create configmap dtk-ca\
-      --from-file=ca.crt=/dev/stdin --dry-run=client -o yaml |\
-      kubectl --kubeconfig $admin_kubeconfig apply -f -
-
-  # Client certificate is made by dtk CLI at distro scope
-  # (scripts/dtk/ingress-tls) from the same CA so it works with every cluster.
-  # Earlier versions of this add-on issued it in-cluster so remove the cert and
-  # its secret.
-  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress delete certificate dtk-user --ignore-not-found
-  kubectl --kubeconfig $admin_kubeconfig -n istio-ingress delete secret dtk-user-client-cert --ignore-not-found
-
-  echo "client certificate: $DTKBASE/generated/dtk-ca/client/dtk-user.p12 (password: dtk; import into your browser under Your Certificates)"
-fi
+xec gateway-tls $config istio istio-ingress $tls_mode
 
 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-class.yaml
 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-$tls_mode.yaml
@@ -151,24 +89,7 @@ kubectl --kubeconfig $admin_kubeconfig\
   -n istio-ingress wait gateway/dtk-gateway\
   --for=condition=Programmed --timeout=300s
 
-# The logic below works in tandem with the coredns addon - which supports
-# importing additional directives from a ConfigMap. Specifially: the coredns
-# add-on imports /etc/coredns/custom/*.override from an optional ConfigMap
-# "coredns-custom" it mounts from the kube-system namespace, which this add-on
-# creates.
-#
-# The effect is to make the ingress domain (k8s.ingress-domain, e.g. dtk.io)
-# and every name under it (e.g. ociregistry.dtk.io) resolve inside the
-# cluster to the gateway's Service, so pods reach http(s)://dtk.io/... without
-# requiring a cluster-external DNS to do that. "answer auto" puts the name
-# that was asked for back in the answer. This was added to support the mock
-# OIDC add-on but is generally useful for other reasons.
+# In-cluster DNS for the ingress domain and the names under it, shared with
+# the nginx-gateway-fabric add-on: scripts/addons/helpers/gateway-dns.
 
-domain_re=${ingress_domain//./\\.}
-rewrite="rewrite stop {
-  name regex ^(.+\\.)?$domain_re\\.\$ dtk-gateway-istio.istio-ingress.svc.cluster.local. answer auto
-}"
-
-kubectl --kubeconfig $admin_kubeconfig -n kube-system create configmap coredns-custom\
-  --from-literal=dtk-gateway.override="$rewrite"\
-  --dry-run=client -o yaml | kubectl --kubeconfig $admin_kubeconfig apply -f -
+xec gateway-dns $config dtk-gateway-istio.istio-ingress.svc.cluster.local
