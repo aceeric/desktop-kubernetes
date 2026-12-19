@@ -1,0 +1,1380 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://aceeric.github.io/desktop-kubernetes/addons/mock-oauth2-server/">
+      
+      
+        <link rel="prev" href="../istio/">
+      
+      
+        <link rel="next" href="../nginx-gateway-fabric/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Mock OAuth2 Server - Desktop Kubernetes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#mock-oauth2-server" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Desktop Kubernetes" class="md-header__button md-logo" aria-label="Desktop Kubernetes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Desktop Kubernetes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Mock OAuth2 Server
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/aceeric/desktop-kubernetes" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Desktop Kubernetes" class="md-nav__button md-logo" aria-label="Desktop Kubernetes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Desktop Kubernetes
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/aceeric/desktop-kubernetes" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick-start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../command-line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Command Line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-Ons
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Add-Ons
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../istio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Istio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mock OAuth2 Server
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mock OAuth2 Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#issuers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issuers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-httproute" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The HTTPRoute
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifying-the-add-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying the add-on
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verifying the add-on">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#log-in-by-hand-with-the-debugger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Log in by hand with the debugger
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reaching-it-from-inside-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reaching it from inside the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#whats-installed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What's installed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-theres-no-path-rewrite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why there's no path rewrite
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-theres-no-configuration-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why there's no configuration file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#signing-keys-are-generated-at-startup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing keys are generated at startup
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state-is-in-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State is in memory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshoot-with-curl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshoot with curl
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshoot-with-curl-from-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshoot with curl from the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nginx-gateway-fabric/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx Gateway Fabric
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ociregistry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ociregistry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dtkhostsync/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DTK Host Sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dtk-ca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingress CA Bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components-and-versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components and Versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#issuers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issuers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-httproute" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The HTTPRoute
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifying-the-add-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying the add-on
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verifying the add-on">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#log-in-by-hand-with-the-debugger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Log in by hand with the debugger
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reaching-it-from-inside-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reaching it from inside the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#whats-installed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What's installed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-theres-no-path-rewrite" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why there's no path rewrite
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-theres-no-configuration-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why there's no configuration file
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#signing-keys-are-generated-at-startup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing keys are generated at startup
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#state-is-in-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State is in memory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshoot-with-curl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshoot with curl
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshoot-with-curl-from-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshoot with curl from the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="mock-oauth2-server">mock-oauth2-server<a class="headerlink" href="#mock-oauth2-server" title="Permanent link">&para;</a></h1>
+<p>This add-on installs <a href="https://github.com/navikt/mock-oauth2-server">navikt/mock-oauth2-server</a>, a scriptable OAuth2 / OpenID
+Connect server for <strong>testing</strong>, and publishes it on the cluster Gateway:</p>
+<div class="highlight"><pre><span></span><code>https://dtk.io:8443/mock-oauth2-server/&lt;issuer-id&gt;
+</code></pre></div>
+<p>It runs <em>without a configuration file</em>. Thus when the server starts, its
+built-in defaults include an interactive login page: you type any user name and,
+optionally, extra token claims as JSON. That's how you choose who you are and
+which groups you're in for each login.</p>
+<p>The add-on requires a Gateway named <code>dtk-gateway</code> (the <code>istio</code> add-on; or
+<code>nginx-gateway-fabric</code>, see below). For pods to reach the issuer at <code>dtk.io</code>, as
+an OIDC client running in the cluster must, the cluster also needs the CoreDNS
+rewrite of <code>dtk.io</code> to the gateway's Service (see "Reaching it from inside the
+cluster"). The Gateway determines whether the server is reached over HTTP, 1-way,
+or mTLS. See the Istio and Nginx Gateway Fabric docs.</p>
+<blockquote>
+<p>[!NOTE]
+This add-on was created to test another project named <em>kube-term</em> so you'll see
+that sprinked throughout this guide, but there's nothing in the add-on that is
+specific to kube-term - it's simply used as an example.</p>
+</blockquote>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">addons</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mock-oauth2-server</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">gateway-namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">istio-ingress</span><span class="w">   </span><span class="c1"># optional; this is the default</span>
+</code></pre></div>
+<p>With the <code>nginx-gateway-fabric</code> add-on, set <code>gateway-namespace: nginx-gateway</code>.</p>
+<h2 id="issuers">Issuers<a class="headerlink" href="#issuers" title="Permanent link">&para;</a></h2>
+<p>There's nothing to register: the issuer ID is taken from the URL path, so every
+path is automatically its own issuer, with its own signing keys. Use one per
+application, e.g. for <code>kube-term</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issuer</td>
+<td><code>https://dtk.io:8443/mock-oauth2-server/kube-term</code></td>
+</tr>
+<tr>
+<td>Discovery</td>
+<td><code>https://dtk.io:8443/mock-oauth2-server/kube-term/.well-known/openid-configuration</code></td>
+</tr>
+<tr>
+<td>Client ID</td>
+<td>Anything, e.g. <code>kube-term</code> (the ID token's <code>aud</code> is always the requesting client ID)</td>
+</tr>
+<tr>
+<td>Client secret</td>
+<td>Anything: secrets aren't checked</td>
+</tr>
+<tr>
+<td>Redirect URIs</td>
+<td>Anything: not checked</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-httproute">The HTTPRoute<a class="headerlink" href="#the-httproute" title="Permanent link">&para;</a></h2>
+<p>The <code>HTTPRoute</code> created by the addon intentionally omits a path rewrite. The
+server builds its issuer and endpoint URLs from the Host header and the request
+path as it receives. (The server doesn't support a forwarded-prefix header.)</p>
+<p>E.g., passing '/mock-oauth2-server' through makes it part of the issuer ID. A request
+for:</p>
+<ul>
+<li>/mock-oauth2-server/kube-term/.well-known/openid-configuration</li>
+</ul>
+<p>...advertises issuer http://dtk.io/mock-oauth2-server/kube-term, and every
+ endpoint it lists stays under the prefix this route matches.</p>
+<p>The <code>HTTPRoute</code> manifest specifies no <code>sectionName</code> entry in <code>parentRefs</code>. As a
+result the route attaches to every listener on the referenced Gateway. Over
+https, the gateway sends 'X-Forwarded-Proto: https', and the server advertises
+URLs with the scheme and the Host header's port, so:</p>
+<ul>
+<li>http://dtk.io/...,</li>
+<li>https://dtk.io/...</li>
+<li>https://dtk.io:8443/...</li>
+</ul>
+<p>...are three different issuers.</p>
+<p>With the istio/nginx-gateway-fabric add-on's <code>tls: 1way</code> or <code>mtls</code> you can elect
+to use port 8443 because it doesn't request a client certificate as 443 does, so
+in-cluster clients can call it in either mode, and the issuer stays the same
+when you switch between them. With <code>tls: none</code>, use <code>http://dtk.io/...</code>. Over
+https, clients in the cluster must trust the gateway's CA which is installed by
+the <code>cert-manager</code> addon in <code>ConfigMap</code> <code>kube-public/dtk-ca</code>.</p>
+<h2 id="verifying-the-add-on">Verifying the add-on<a class="headerlink" href="#verifying-the-add-on" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>mock-oauth2-server<span class="w"> </span>get<span class="w"> </span>po,svc,httproute
+
+curl<span class="w"> </span>-s<span class="w"> </span>--cacert<span class="w"> </span>generated/dtk-ca/ca.crt<span class="se">\</span>
+<span class="w">  </span>https://dtk.io:8443/mock-oauth2-server/kube-term/.well-known/openid-configuration<span class="w"> </span><span class="p">|</span><span class="se">\</span>
+<span class="w">  </span>jq<span class="w"> </span><span class="s1">'{issuer, authorization_endpoint, token_endpoint, jwks_uri}'</span>
+</code></pre></div>
+<p>Every URL in the output should start with <code>https://dtk.io:8443/mock-oauth2-server/kube-term</code>.</p>
+<h3 id="log-in-by-hand-with-the-debugger">Log in by hand with the debugger<a class="headerlink" href="#log-in-by-hand-with-the-debugger" title="Permanent link">&para;</a></h3>
+<p>The server has a built-in OIDC client for manual testing. Browse to:
+https://dtk.io:8443/mock-oauth2-server/kube-term/debugger</p>
+<ol>
+<li>Leave the defaults (client <code>debugger</code>, scope <code>openid somescope</code>) and submit.</li>
+<li>On the login page, enter a user name, e.g. <code>alice</code>, and in the claims box:
+   <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"groups"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"/appdev"</span><span class="p">]}</span>
+</code></pre></div></li>
+<li>The debugger shows the tokens it received; the ID token contains <code>sub: alice</code>
+   and the <code>groups</code> claim.</li>
+</ol>
+<p>Claims entered on the login page go into both the ID token and the access token.
+They're applied after the standard claims, so they can also override them, which
+is handy for testing that a client rejects bad tokens:</p>
+<table>
+<thead>
+<tr>
+<th>Claims to type</th>
+<th>Tests that...</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{"aud": "someone-else"}</code></td>
+<td>The client rejects a token for another client</td>
+</tr>
+<tr>
+<td><code>{"iss": "http://evil.example"}</code></td>
+<td>The client rejects a token from another issuer</td>
+</tr>
+<tr>
+<td><code>{"exp": 1}</code></td>
+<td>The client rejects an expired token</td>
+</tr>
+<tr>
+<td><code>{}</code> (no <code>groups</code>)</td>
+<td>The client rejects a user with no entitlement</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reaching-it-from-inside-the-cluster">Reaching it from inside the cluster<a class="headerlink" href="#reaching-it-from-inside-the-cluster" title="Permanent link">&para;</a></h2>
+<p>A CoreDNS rewrite resolves <code>dtk.io</code> to the cluster gateway's <code>Service</code>. The
+<code>istio</code> add-on sets this up, in ConfigMap <code>kube-system/coredns-custom</code>:</p>
+<div class="highlight"><pre><span></span><code>rewrite<span class="w"> </span>name<span class="w"> </span>exact<span class="w"> </span>dtk.io<span class="w"> </span>dtk-gateway-istio.istio-ingress.svc.cluster.local
+</code></pre></div>
+<p>You can verify it from any pod with dns lookup tooling. Host <code>dtk.io</code> should
+resolve to the gateway Service's cluster IP:</p>
+<div class="highlight"><pre><span></span><code>getent<span class="w"> </span>hosts<span class="w"> </span>dtk.io
+wget<span class="w"> </span>-qO-<span class="w"> </span>http://dtk.io/mock-oauth2-server/kube-term/.well-known/openid-configuration<span class="w">   </span><span class="c1"># http: no CA needed</span>
+</code></pre></div>
+<h2 id="whats-installed">What's installed<a class="headerlink" href="#whats-installed" title="Permanent link">&para;</a></h2>
+<p>Here are the components installed into the cluster by the add-on:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deployment</td>
+<td>Image <code>ghcr.io/navikt/mock-oauth2-server</code> (version pinned in <code>install</code>), port 8080, <code>/isalive</code> probes, non-root with a read-only root filesystem. The namespace enforces Pod Security <code>restricted</code>.</td>
+</tr>
+<tr>
+<td>Service</td>
+<td><code>ClusterIP</code>, port 8080</td>
+</tr>
+<tr>
+<td>HTTPRoute</td>
+<td><code>PathPrefix /mock-oauth2-server</code> on <code>dtk-gateway</code>, every listener, <strong>no path rewrite</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-theres-no-path-rewrite">Why there's no path rewrite<a class="headerlink" href="#why-theres-no-path-rewrite" title="Permanent link">&para;</a></h2>
+<p>The server builds its issuer and endpoint URLs from the Host header and the path
+as it receives it; it doesn't support a forwarded-prefix header. The issuer ID
+is everything in the path before the endpoint name, and may contain slashes. So,
+with the prefix passed through,
+<code>/mock-oauth2-server/kube-term/.well-known/openid-configuration</code> results in
+issuer <code>https://dtk.io:8443/mock-oauth2-server/kube-term</code>, and every endpoint it
+advertises stays under the prefix the route matches. Endpoints are matched by
+the end of the path, the login form posts back to its own URL, and the page's
+CSS is inline, so nothing assumes the server sits at <code>/</code>.</p>
+<h2 id="why-theres-no-configuration-file">Why there's no configuration file<a class="headerlink" href="#why-theres-no-configuration-file" title="Permanent link">&para;</a></h2>
+<p>With no <code>JSON_CONFIG</code> or <code>JSON_CONFIG_PATH</code>, the server enables interactive
+login. With a JSON config, <code>interactiveLogin</code> defaults to <code>false</code>, so even an
+empty <code>{}</code> turns the login page off. A config file becomes useful for fixed
+users with fixed claims, or a different token lifetime (default one hour). It's
+read only at startup, so changes need <code>kubectl -n mock-oauth2-server rollout
+restart deploy/mock-oauth2-server</code>.</p>
+<h2 id="signing-keys-are-generated-at-startup">Signing keys are generated at startup<a class="headerlink" href="#signing-keys-are-generated-at-startup" title="Permanent link">&para;</a></h2>
+<p>Signing keys are generated per issuer. After a restart, clients see a new key
+ID; standard OIDC libraries refetch the keys when that happens.</p>
+<h2 id="state-is-in-memory">State is in memory<a class="headerlink" href="#state-is-in-memory" title="Permanent link">&para;</a></h2>
+<p>A restart invalidates outstanding authorization codes and refresh tokens; users
+just log in again.</p>
+<h2 id="troubleshoot-with-curl">Troubleshoot with curl<a class="headerlink" href="#troubleshoot-with-curl" title="Permanent link">&para;</a></h2>
+<p>You can get a token manually to test token issuance:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">ISS</span><span class="o">=</span>https://dtk.io:8443/mock-oauth2-server/kube-term
+<span class="nv">CA</span><span class="o">=</span>&lt;repo<span class="w"> </span>root&gt;/generated/dtk-ca/ca.crt
+</code></pre></div>
+<p>Discovery - the issuer it reports must equal <code>$ISS</code> exactly, or OIDC clients will
+reject it:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>--cacert<span class="w"> </span><span class="nv">$CA</span><span class="w"> </span><span class="nv">$ISS</span>/.well-known/openid-configuration<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.issuer
+</code></pre></div>
+<p>Signing keys:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>--cacert<span class="w"> </span><span class="nv">$CA</span><span class="w"> </span><span class="nv">$ISS</span>/jwks<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.keys[].kid'</span>
+</code></pre></div>
+<p>A real token, no browser needed: the client_credentials grant (any client ID and
+secret are accepted):</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>--cacert<span class="w"> </span><span class="nv">$CA</span><span class="w"> </span>-u<span class="w"> </span>kube-term:x<span class="w"> </span>-d<span class="w"> </span><span class="nv">grant_type</span><span class="o">=</span>client_credentials<span class="w"> </span>-d<span class="w"> </span><span class="nv">scope</span><span class="o">=</span>openid<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="nv">$ISS</span>/token<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span>.access_token<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d.<span class="w"> </span>-f2<span class="w"> </span><span class="p">|</span><span class="w"> </span>base64<span class="w"> </span>-d<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'{iss,sub,aud}'</span>
+</code></pre></div>
+<h2 id="troubleshoot-with-curl-from-the-cluster">Troubleshoot with curl from the cluster<a class="headerlink" href="#troubleshoot-with-curl-from-the-cluster" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>kubectl run oidc-check --rm -i\
+  --restart=Never\
+  --image=curlimages/curl --\
+  curl -sk https://dtk.io:8443/mock-oauth2-server/kube-term/.well-known/openid-configuration
+</code></pre></div>
+<p>Output (if successful):</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"issuer"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"https://dtk.io:8443/mock-oauth2-server/kube-term"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"authorization_endpoint"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"https://dtk.io:8443/mock-oauth2-server/kube-term/authorize"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"end_session_endpoint"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"https://dtk.io:8443/mock-oauth2-server/kube-term/endsession"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"revocation_endpoint"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"https://dtk.io:8443/mock-oauth2-server/kube-term/revoke"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"token_endpoint"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"https://dtk.io:8443/mock-oauth2-server/kube-term/token"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"userinfo_endpoint"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"https://dtk.io:8443/mock-oauth2-server/kube-term/userinfo"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"jwks_uri"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"https://dtk.io:8443/mock-oauth2-server/kube-term/jwks"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"introspection_endpoint"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s2">"https://dtk.io:8443/mock-oauth2-server/kube-term/introspect"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"response_types_supported"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="s2">"code"</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"response_modes_supported"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="s2">"query"</span><span class="p">,</span><span class="w"> </span><span class="s2">"fragment"</span><span class="p">,</span><span class="w"> </span><span class="s2">"form_post"</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"subject_types_supported"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="s2">"public"</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"id_token_signing_alg_values_supported"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="s2">"RS256"</span><span class="w"> </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"code_challenge_methods_supported"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="s2">"plain"</span><span class="p">,</span><span class="w"> </span><span class="s2">"S256"</span><span class="w"> </span><span class="p">]</span>
+<span class="p">}</span>
+</code></pre></div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../istio/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Istio">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Istio
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../nginx-gateway-fabric/" class="md-footer__link md-footer__link--next" aria-label="Next: Nginx Gateway Fabric">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Nginx Gateway Fabric
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.footer"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

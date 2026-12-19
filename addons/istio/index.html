@@ -1,0 +1,1454 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://aceeric.github.io/desktop-kubernetes/addons/istio/">
+      
+      
+        <link rel="prev" href="../introduction/">
+      
+      
+        <link rel="next" href="../mock-oauth2-server/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Istio - Desktop Kubernetes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#istio" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Desktop Kubernetes" class="md-header__button md-logo" aria-label="Desktop Kubernetes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Desktop Kubernetes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Istio
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/aceeric/desktop-kubernetes" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Desktop Kubernetes" class="md-nav__button md-logo" aria-label="Desktop Kubernetes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Desktop Kubernetes
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/aceeric/desktop-kubernetes" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick-start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../command-line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Command Line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-Ons
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Add-Ons
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Istio
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Istio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#switching-an-existing-cluster-from-nginx-gateway-fabric" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Switching an existing cluster from nginx-gateway-fabric
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifying-the-add-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying the add-on
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verifying the add-on">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-workload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example workload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TLS
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TLS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-mtls-is-configured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How mtls is configured
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trusting-the-ca-in-firefox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trusting the CA in Firefox
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-client-certificate-in-firefox-mtls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your client certificate in Firefox (mtls)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dtkio-inside-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dtk.io inside the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pod-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pod Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sidecars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sidecars
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#istiod-resources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        istiod resources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mock-oauth2-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mock OAuth2 Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nginx-gateway-fabric/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx Gateway Fabric
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ociregistry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ociregistry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dtkhostsync/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DTK Host Sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dtk-ca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingress CA Bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components-and-versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components and Versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#switching-an-existing-cluster-from-nginx-gateway-fabric" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Switching an existing cluster from nginx-gateway-fabric
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verifying-the-add-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verifying the add-on
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Verifying the add-on">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-workload" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example workload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        TLS
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="TLS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-mtls-is-configured" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How mtls is configured
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#trusting-the-ca-in-firefox" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Trusting the CA in Firefox
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#your-client-certificate-in-firefox-mtls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Your client certificate in Firefox (mtls)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dtkio-inside-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dtk.io inside the cluster
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pod-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pod Security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sidecars" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sidecars
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#istiod-resources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        istiod resources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="istio">Istio<a class="headerlink" href="#istio" title="Permanent link">&para;</a></h1>
+<p>This add-on installs Istio from the <code>istio-official</code> Helm charts, the same two
+charts a typical site uses:</p>
+<table>
+<thead>
+<tr>
+<th>Release</th>
+<th>Chart</th>
+<th>Namespace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>istio-base</code></td>
+<td><code>istio-official/base</code></td>
+<td><code>istio-system</code></td>
+</tr>
+<tr>
+<td><code>istiod</code></td>
+<td><code>istio-official/istiod</code></td>
+<td><code>istio-system</code></td>
+</tr>
+</tbody>
+</table>
+<p>It then creates a <code>GatewayClass</code> called <code>istio</code> and one <code>Gateway</code> called
+<code>dtk-gateway</code> for all cluster workloads. Its listeners depend on the <code>tls</code>
+setting (see "Configuration"); every listener accepts routes from all
+namespaces:</p>
+<table>
+<thead>
+<tr>
+<th>Listener</th>
+<th>Port</th>
+<th><code>tls: none</code></th>
+<th><code>tls: 1way</code></th>
+<th><code>tls: mtls</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http</code></td>
+<td>80</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>https</code></td>
+<td>443</td>
+<td></td>
+<td>TLS terminated with a certificate from the desktop-kubernetes CA</td>
+<td>the same, and <strong>the client must present a certificate from that CA</strong></td>
+</tr>
+<tr>
+<td><code>https-no-client-cert</code></td>
+<td>8443</td>
+<td></td>
+<td>same as <code>https</code></td>
+<td>TLS without a client certificate</td>
+</tr>
+</tbody>
+</table>
+<p>Port 8443 is for endpoints that clients without a certificate will access. It
+allows clients to switch between 1-way and mTLS for testing while keeping the
+same URL because it ignores client certs even when <code>tls: mtls</code> is the setting.</p>
+<p>Like the <code>nginx-gateway-fabric</code> add-on, the gateway proxy runs on the
+<strong>controller node</strong> and binds the listeners' ports (80, 443, 8443) as <strong>host
+ports</strong> there, behind a <code>ClusterIP</code> Service. To reach your workloads externally
+to the cluster, you go through the control plane node.</p>
+<p>The add-on installs the Gateway API CRDs if they aren't already present.</p>
+<p>The optional TLS functionality in the addon simulates a corporate PKI
+environment: a PKI-office-issued certificate loaded in your browser, a CA
+trusted at the OS level, and corporate services presenting CA-signed NPE
+certificates that your browser expects and would otherwise complain about. Full
+TLS support allows testing common on-site use cases.</p>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<p>In <code>config.yaml</code>, set <code>nginx-gateway-fabric.enabled=false</code> (the two add-ons both
+want host ports 80 on the controller, so enable only one):</p>
+<div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cert-manager</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w"> </span><span class="c1"># required with tls: 1way or mtls; before istio</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">istio</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">tls</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">none</span><span class="w">     </span><span class="c1"># optional: none (default), 1way or mtls</span>
+</code></pre></div>
+<p>The <code>Gateway</code>, its proxy and its TLS Secret are installed in namespace
+<code>istio-ingress</code>. Routes elsewhere reference the Gateway as <code>name: dtk-gateway</code>,
+<code>namespace: istio-ingress</code>. (Add-ons that attach routes, such as headlamp and
+mock-oauth2-server, have their own <code>gateway-namespace</code> setting, because they
+also work with the nginx-gateway-fabric add-on's Gateway.)</p>
+<p><strong><code>tls: 1way</code> and <code>tls: mtls</code> need the <code>cert-manager</code> add-on</strong>, which provides
+the CA that issues the gateway's certificates (see "TLS" below). Add-ons install
+in <code>config.yaml</code> order, so list <code>cert-manager</code> before <code>istio</code>. With TLS on, the
+installer stops with an error if <code>cert-manager</code> isn't enabled in <code>config.yaml</code>,
+or if its ClusterIssuer <code>dtk-ca-issuer</code> doesn't exist or isn't Ready.</p>
+<p><code>tls</code> selects <code>gateway-none.yaml</code>, <code>gateway-1way.yaml</code> or <code>gateway-mtls.yaml</code>.
+To change it on a running cluster, edit <code>config.yaml</code> and install the add-on
+again (<code>./dtk install-addon istio</code>; the installer is safe to rerun); it
+re-applies the Gateway, and <code>kubectl apply</code> removes listeners the new mode
+doesn't have. Workloads with routes must match the mode: a route to listener
+<code>https</code> isn't accepted under <code>tls: none</code>.</p>
+<h2 id="switching-an-existing-cluster-from-nginx-gateway-fabric">Switching an existing cluster from nginx-gateway-fabric<a class="headerlink" href="#switching-an-existing-cluster-from-nginx-gateway-fabric" title="Permanent link">&para;</a></h2>
+<p>1 - Remove NGF (frees host port 80 on the controller):</p>
+<div class="highlight"><pre><span></span><code>helm<span class="w"> </span>-n<span class="w"> </span>nginx-gateway<span class="w"> </span>uninstall<span class="w"> </span>nginx-gateway-fabric
+kubectl<span class="w"> </span>delete<span class="w"> </span>namespace<span class="w"> </span>nginx-gateway
+</code></pre></div>
+<p>2 - Install this add-on:</p>
+<div class="highlight"><pre><span></span><code>./dtk<span class="w"> </span>install-addon<span class="w"> </span>istio
+</code></pre></div>
+<p>3 - Re-point routes that referenced nginx-gateway/dtk-gateway:</p>
+<p>Edit the config.yaml file you created the cluster with, change the
+<code>gateway-namespace</code> value for the addon and re-install the addon.</p>
+<p>The Gateway API CRDs stay in place when NGF is uninstalled (the NGF add-on
+applied them with <code>kubectl</code>, not Helm), so step 2 finds them and skips that
+step.</p>
+<h2 id="verifying-the-add-on">Verifying the add-on<a class="headerlink" href="#verifying-the-add-on" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>istio-system<span class="w"> </span>get<span class="w"> </span>po
+kubectl<span class="w"> </span>-n<span class="w"> </span>istio-ingress<span class="w"> </span>get<span class="w"> </span>gateway,po,svc<span class="w"> </span>-owide
+</code></pre></div>
+<p>Expected:</p>
+<ul>
+<li><code>istiod-...</code> running in <code>istio-system</code></li>
+<li>Gateway <code>dtk-gateway</code> with <code>PROGRAMMED=True</code></li>
+<li>a <code>dtk-gateway-istio-...</code> pod running <strong>on the controller node</strong></li>
+<li>Service <code>dtk-gateway-istio</code> of type <code>ClusterIP</code></li>
+</ul>
+<p>Check the listeners resolved their references (the https listeners need the
+TLS Secret):</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>istio-ingress<span class="w"> </span>get<span class="w"> </span>gateway<span class="w"> </span>dtk-gateway<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{range .status.listeners[*]}{.name}{": "}{range .conditions[*]}{.type}={.status}{" "}{end}{"\n"}{end}'</span>
+</code></pre></div>
+<h3 id="example-workload">Example workload<a class="headerlink" href="#example-workload" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>scripts/addons/istio/example.yaml
+</code></pre></div>
+<p>With <code>/etc/hosts</code> mapping the controller node to <code>dtk.io</code>:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>dtk.io/gw-test<span class="w">                                                 </span><span class="c1"># hello, world (every mode)</span>
+curl<span class="w"> </span>--cacert<span class="w"> </span>generated/dtk-ca/ca.crt<span class="w"> </span>https://dtk.io/gw-test<span class="w">        </span><span class="c1"># hello, world (tls: 1way)</span>
+</code></pre></div>
+<p>The route names no <code>sectionName</code>, so it attaches to every listener the mode has.
+For <code>tls: mtls</code>, see "Your client certificate in Firefox" below.</p>
+<p>Gateway access logs (enabled by <code>meshConfig.accessLogFile</code> in <code>values-istiod.yaml</code>):</p>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>-n<span class="w"> </span>istio-ingress<span class="w"> </span>logs<span class="w"> </span>deploy/dtk-gateway-istio
+</code></pre></div>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<p>When a <code>Gateway</code> with <code>gatewayClassName: istio</code> appears, istiod generates a
+Deployment, Service and ServiceAccount named <code>dtk-gateway-istio</code> in the
+Gateway's namespace, running Envoy. The Gateway's
+<code>spec.infrastructure.parametersRef</code> points at the ConfigMap
+<code>dtk-gateway-options</code>.</p>
+<p>There are three manifests in this directory that build that ConfigMap in
+accordance with the <code>tls</code> setting:</p>
+<ul>
+<li><strong>gateway-1way.yaml</strong>: One-way TLS</li>
+<li><strong>gateway-mtls.yaml</strong>: mTLS</li>
+<li><strong>gateway-none.yaml</strong>: Plain HTTP</li>
+</ul>
+<p>Eacho ConfigMap variant has keys that istiod applies to those generated objects
+(Deployment, Service and ServiceAccount) as strategic merge patches:</p>
+<table>
+<thead>
+<tr>
+<th>Patch</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nodeSelector: node-role.kubernetes.io/controller: ""</code></td>
+<td>Runs the proxy on the controller node</td>
+</tr>
+<tr>
+<td><code>hostPort: 80</code> (and <code>443</code>, <code>8443</code> with TLS) on the <code>istio-proxy</code> container</td>
+<td>Bind the node's ports. Istio's template already sets the <code>net.ipv4.ip_unprivileged_port_start=0</code> sysctl, so Envoy can bind them as non-root.</td>
+</tr>
+<tr>
+<td><code>strategy.rollingUpdate: maxSurge 0, maxUnavailable 1</code></td>
+<td>With one replica pinned to one node holding the host ports, the default rolling update would start a new pod that can never schedule. This stops the old pod first.</td>
+</tr>
+<tr>
+<td>Service <code>type: ClusterIP</code></td>
+<td>No LoadBalancer on a desktop cluster</td>
+</tr>
+</tbody>
+</table>
+<p>This ConfigMap is Istio's supported way to customize generated gateways. The
+older <code>networking.istio.io/service-type</code> annotation still works, but is
+deprecated.</p>
+<p>istiod would also create the <code>istio</code> GatewayClass by itself if it were missing
+but the install script creates it first and so istio doesn't modify it. Creating
+it here is harmless and makes the add-on explicit.</p>
+<h2 id="tls">TLS<a class="headerlink" href="#tls" title="Permanent link">&para;</a></h2>
+<p>Everything chains to the desktop-kubernetes ingress CA, which <code>dtk</code> creates at
+distro scope. The gateway's certificate is issued in the cluster by the
+<code>cert-manager</code> add-on's <code>ClusterIssuer</code> <code>dtk-ca-issuer</code>; the CA and your
+browser's client certificate are files the <code>dtk</code> CLI manages:</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The CA</td>
+<td><code>generated/dtk-ca/ca.crt</code>, <code>ca.key</code></td>
+<td>Created by <code>dtk</code> itself (<code>scripts/dtk/ingress-tls</code>, run on every <code>dtk</code> command) when missing, then reused by every cluster and every rebuild: import <code>ca.crt</code> into your browser to verify certs presented by cluster workloads. ECDSA P-256, 10 years, "dtk.io gateway CA". In-cluster: Secret <code>cert-manager/dtk-root-secret</code> behind ClusterIssuer <code>dtk-ca-issuer</code>, and ConfigMap <code>kube-public/dtk-ca</code> (see the cert-manager add-on).</td>
+</tr>
+<tr>
+<td>The https listeners' certificate</td>
+<td>Secret <code>istio-ingress/dtk-gateway-tls</code>, from Certificate <code>dtk-gateway-tls</code> (<code>certificate-gateway-template.yaml</code>)</td>
+<td>For <code>dtk.io</code>, <code>*.dtk.io</code>, the controller's host name and its IP. cert-manager renews it (90-day lifetime); Istio picks up the new Secret without restarting anything.</td>
+</tr>
+<tr>
+<td>The client CA (<code>mtls</code> only)</td>
+<td>ConfigMap <code>istio-ingress/dtk-ca</code></td>
+<td>The CA the gateway's certificate chains to, taken from the <code>ca.crt</code> cert-manager stores in <code>dtk-gateway-tls</code>. Referenced by the Gateway's <code>spec.tls.frontend</code>.</td>
+</tr>
+<tr>
+<td>Your browser's client certificate (<code>mtls</code> only)</td>
+<td><code>generated/dtk-ca/client/dtk-user.p12</code>, password <code>dtk</code> (also <code>dtk-user.crt</code>, <code>dtk-user.key</code>)</td>
+<td>Created by <code>dtk</code> alongside the CA (<code>scripts/dtk/ingress-tls</code>): <code>CN=dtk-user</code>, client use only, 10 years. Recreated only if a file is missing or the CA changed. It works with every cluster's gateway, so one import lasts.</td>
+</tr>
+</tbody>
+</table>
+<p>The installer waits for the gateway's Certificate to be Ready before using it,
+and retries applying it for up to a minute: right after the cert-manager add-on
+finishes, its admission webhook can briefly reject new objects.</p>
+<p>The Certificate binds to secret <code>dtk-gateway-tls</code>, so to use a certificate of
+your own, give it another Secret name (and change the listeners).</p>
+<h3 id="how-mtls-is-configured">How mtls is configured<a class="headerlink" href="#how-mtls-is-configured" title="Permanent link">&para;</a></h3>
+<p>Manifest <code>gateway-mtls.yaml</code> uses the Gateway API's own client certificate
+validation - <code>spec.tls.frontend</code> - which Istio turns into Envoy's <code>MUTUAL</code> TLS
+mode:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">tls</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">frontend</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">default</span><span class="p">:</span><span class="w">                   </span><span class="c1"># every HTTPS port...</span>
+<span class="w">        </span><span class="nt">validation</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">caCertificateRefs</span><span class="p">:</span>
+<span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
+<span class="w">            </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ConfigMap</span>
+<span class="w">            </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dtk-ca</span>
+<span class="w">      </span><span class="nt">perPort</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8443</span><span class="w">               </span><span class="c1"># ...except 8443</span>
+<span class="w">        </span><span class="nt">tls</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+</code></pre></div>
+<p>The gateway refuses the TLS handshake on port 443 without a valid client
+certificate, before any route is chosen. Gateway API puts this on the Gateway
+per port, not per listener or host name, on purpose: browsers may reuse one
+connection for several host names covered by the same certificate, which would
+get around a per-host-name requirement. Different ports never share a
+connection, which is why the exemption is a separate port.</p>
+<h2 id="trusting-the-ca-in-firefox">Trusting the CA in Firefox<a class="headerlink" href="#trusting-the-ca-in-firefox" title="Permanent link">&para;</a></h2>
+<p>Settings → Privacy &amp; Security → Certificates → View Certificates → Authorities →
+Import, choose <code>generated/dtk-ca/ca.crt</code>, and tick "Trust this CA to identify
+websites". Then <code>https://dtk.io/...</code> loads without a warning. To undo, delete
+"dtk.io gateway CA" (under "desktop-kubernetes") from the same list.</p>
+<h2 id="your-client-certificate-in-firefox-mtls">Your client certificate in Firefox (mtls)<a class="headerlink" href="#your-client-certificate-in-firefox-mtls" title="Permanent link">&para;</a></h2>
+<p>In the same dialog, tab <strong>Your Certificates</strong> navigate to → Import, choose
+<code>generated/dtk-ca/client/dtk-user.p12</code>, and enter password <code>dtk</code>. On the next
+visit to <code>https://dtk.io/...</code>, Firefox asks which certificate to present; pick
+"dtk-user" and tick "Remember this decision" if you like. Re-import only when
+<code>dtk</code> reports a new <code>.p12</code> (after the CA or the client files were deleted).
+Without it, port 443 fails with a TLS error (Firefox:
+<code>SSL_ERROR_HANDSHAKE_FAILURE_ALERT</code> or similar), not an HTTP error page. To
+check from a shell:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>--cacert<span class="w"> </span>generated/dtk-ca/ca.crt<span class="w"> </span>https://dtk.io/gw-test<span class="w">                  </span><span class="c1"># fails: no client certificate</span>
+
+curl<span class="w"> </span>--cacert<span class="w"> </span>generated/dtk-ca/ca.crt<span class="w"> </span>--cert-type<span class="w"> </span>P12<span class="w"> </span><span class="se">\</span>
+<span class="w">     </span>--cert<span class="w"> </span>generated/dtk-ca/client/dtk-user.p12:dtk<span class="w"> </span>https://dtk.io/gw-test<span class="w">   </span><span class="c1"># hello, world</span>
+
+curl<span class="w"> </span>--cacert<span class="w"> </span>generated/dtk-ca/ca.crt<span class="w"> </span>https://dtk.io:8443/gw-test<span class="w">             </span><span class="c1"># hello, world</span>
+</code></pre></div>
+<h2 id="dtkio-inside-the-cluster">dtk.io inside the cluster<a class="headerlink" href="#dtkio-inside-the-cluster" title="Permanent link">&para;</a></h2>
+<p><code>dtk.io</code> normally exists only in your desktop's <code>/etc/hosts</code>. The installer
+writes ConfigMap <code>kube-system/coredns-custom</code> with a CoreDNS rewrite, so inside
+the cluster <code>dtk.io</code> resolves to the gateway's Service and pods reach
+<code>http(s)://dtk.io/...</code> exactly as browsers do. The <code>coredns</code> add-on imports
+<code>/etc/coredns/custom/*.override</code> from that optional ConfigMap; the <code>coredns</code>
+ConfigMap itself stays owned by Helm. Check from any pod. The getent command
+should return the ClusterIP of dtk-gateway-istio:</p>
+<div class="highlight"><pre><span></span><code>getent<span class="w"> </span>hosts<span class="w"> </span>dtk.io
+</code></pre></div>
+<h2 id="pod-security">Pod Security<a class="headerlink" href="#pod-security" title="Permanent link">&para;</a></h2>
+<p>Host ports aren't allowed by the <code>baseline</code> or <code>restricted</code> Pod Security levels,
+so don't label the gateway namespace with either.</p>
+<h2 id="sidecars">Sidecars<a class="headerlink" href="#sidecars" title="Permanent link">&para;</a></h2>
+<p>This add-on is for the Gateway only; no namespace is labeled for sidecar
+injection. If you enable sidecars later: Cilium's kube-proxy replacement (as
+configured by the <code>cilium</code> add-on) resolves Services in the socket layer, before
+traffic reaches the sidecar. Istio's guidance is to set Cilium's
+<code>socketLB.hostNamespaceOnly: true</code>.</p>
+<h2 id="istiod-resources">istiod resources<a class="headerlink" href="#istiod-resources" title="Permanent link">&para;</a></h2>
+<p>Pod resources are reduced from the chart defaults (500m CPU / 2Gi memory
+requested, with an HPA) to 100m / 256Mi with a 1Gi limit and no HPA.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../introduction/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Introduction">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Introduction
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../mock-oauth2-server/" class="md-footer__link md-footer__link--next" aria-label="Next: Mock OAuth2 Server">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Mock OAuth2 Server
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.footer"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
