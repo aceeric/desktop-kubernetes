@@ -51,6 +51,8 @@ The `gw-test-c69b4b49-d9h5m` pod is the Python server. Assume `/etc/hosts` has a
 192.168.122.24 dtk.io
 ```
 
+(`dtk.io` is the default `k8s.ingress-domain`: substitute your cluster's.)
+
 Then `curl dtk.io/gw-test` responds with:
 
 ```shell

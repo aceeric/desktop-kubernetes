@@ -109,10 +109,12 @@ or `kubectl annotate httproute headlamp -n headlamp desktop-kubernetes.io/hostna
 
 ## Cluster domain
 
-The `dtk` CLI can also pass a `cluster-domain` (from
-`dtkhostsync.cluster-domain` in `config.yaml`). That name is published from the
-moment the cluster is created, before any add-on runs, for path-based routes
-such as `https://cluster-a.io/headlamp`.
+The `dtk` CLI also passes a `cluster-domain`: the cluster's
+`k8s.ingress-domain` in `config.yaml` (default `dtk.io`). That name is published
+from the moment the cluster is created, before any add-on runs, for path-based
+routes such as `https://cluster-a.io/headlamp`. Clusters that run at the same
+time need different domains: otherwise the second one's domain is a conflict
+(below).
 
 ## Conflicts
 
@@ -154,7 +156,8 @@ value are required:
 dtkhostsync:
   enabled: true
   url: http://127.0.0.1:5050
-  cluster-domain: cluster-a.io   # optional
+k8s:
+  ingress-domain: cluster-a.io   # published too (see "Cluster domain")
 ```
 
 ## Run from the command line

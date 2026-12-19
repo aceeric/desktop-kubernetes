@@ -47,6 +47,7 @@ k8s:
   cluster-cidr: 10.200.0.0/16
   cluster-dns: 10.32.0.10
   cluster-name: default
+  ingress-domain: dtk.io
   kube-proxy: false
   containerd-mirror:
     enabled: false
@@ -69,7 +70,6 @@ vm:
 dtkhostsync:
   enabled: false
   url: http://127.0.0.1:5050
-  cluster-domain: dtk.io
 vms:
   - name: vm1
     cpu: 3

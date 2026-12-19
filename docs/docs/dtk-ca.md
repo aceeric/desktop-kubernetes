@@ -65,5 +65,6 @@ changed, then that replacement is a no-op.
 
 Cert manager also publishes the CA cert and key to a `ConfigMap` `dtk-ca` in the
 `kube-public` namespace. This is intended for workloads that must trust it, e.g.
-an OIDC client calling `https://dtk.io/...`. Pods can't mount ConfigMaps across
+an OIDC client calling `https://dtk.io/...` (the cluster's `k8s.ingress-domain`;
+`dtk.io` is the default). Pods can't mount ConfigMaps across
 namespaces, so copy it where it's needed.

@@ -16,7 +16,7 @@
 # No-op unless config.yaml sets dtkhostsync.url and dtkhostsync.enabled=true.
 # The cluster name is encoded in $GENERATED which is a directory with the
 # cluster admin kubeconfig which in turn has the IP of the first VM (the control
-# plane), and dtkhostsync.cluster-domain if set.
+# plane), and the cluster's k8s.ingress-domain (default dtk.io).
 #
 # You can test it directly, if `dtkhostsync.py` (or the systemd service) is running. E.g.:
 #
@@ -35,7 +35,7 @@ fi
 
 name=$(basename $GENERATED)
 kubeconfig=$GENERATED/kubeconfig/admin.kubeconfig
-domain=$(yq '.dtkhostsync.cluster-domain // ""' $config)
+domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
 method=
 
 case $op in

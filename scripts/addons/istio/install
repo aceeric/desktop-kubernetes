@@ -23,6 +23,7 @@ for chart in base istiod; do
 done
 
 admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
+ingress_domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
 
 # validate tls mode
 
@@ -99,7 +100,8 @@ if [[ $tls_mode != none ]]; then
   virt=$(yq .virt $config)
   controller_ip=$(xec $virt/get-vm-ip $controller_hostname 2>/dev/null || true)
 
-  sed -e "s|CONTROLLER_HOSTNAME|$controller_hostname|"\
+  sed -e "s|INGRESS_DOMAIN|$ingress_domain|g"\
+      -e "s|CONTROLLER_HOSTNAME|$controller_hostname|"\
       -e "s|CONTROLLER_IPS|${controller_ip:+\"$controller_ip\"}|"\
       $script_dir/certificate-gateway-template.yaml >| $script_dir/certificate-gateway.yaml
 
@@ -155,11 +157,18 @@ kubectl --kubeconfig $admin_kubeconfig\
 # "coredns-custom" it mounts from the kube-system namespace, which this add-on
 # creates.
 #
-# The effect is to make dtk.io resolve inside the cluster to the gateway's
-# Service, so pods reach http(s)://dtk.io/... without requiring an
-# cluster-external DNS to do that. This was added to support the mock OIDC
-# add-on but is generally useful for other reasons.
+# The effect is to make the ingress domain (k8s.ingress-domain, e.g. dtk.io)
+# and every name under it (e.g. ociregistry.dtk.io) resolve inside the
+# cluster to the gateway's Service, so pods reach http(s)://dtk.io/... without
+# requiring a cluster-external DNS to do that. "answer auto" puts the name
+# that was asked for back in the answer. This was added to support the mock
+# OIDC add-on but is generally useful for other reasons.
+
+domain_re=${ingress_domain//./\\.}
+rewrite="rewrite stop {
+  name regex ^(.+\\.)?$domain_re\\.\$ dtk-gateway-istio.istio-ingress.svc.cluster.local. answer auto
+}"
 
 kubectl --kubeconfig $admin_kubeconfig -n kube-system create configmap coredns-custom\
-  --from-literal=dtk-gateway.override="rewrite name exact dtk.io dtk-gateway-istio.istio-ingress.svc.cluster.local"\
+  --from-literal=dtk-gateway.override="$rewrite"\
   --dry-run=client -o yaml | kubectl --kubeconfig $admin_kubeconfig apply -f -

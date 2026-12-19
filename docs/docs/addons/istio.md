@@ -120,7 +120,8 @@ kubectl -n istio-ingress get gateway dtk-gateway \
 kubectl apply -f scripts/addons/istio/example.yaml
 ```
 
-With `/etc/hosts` mapping the controller node to `dtk.io`:
+The examples use `dtk.io`, the default `k8s.ingress-domain`: substitute your
+cluster's. With `/etc/hosts` mapping the controller node to `dtk.io`:
 
 ```shell
 curl dtk.io/gw-test                                                 # hello, world (every mode)
@@ -178,8 +179,8 @@ browser's client certificate are files the `dtk` CLI manages:
 
 | What | Where | Notes |
 |------|-------|-------|
-| The CA | `generated/dtk-ca/ca.crt`, `ca.key` | Created by `dtk` itself (`scripts/dtk/ingress-tls`, run on every `dtk` command) when missing, then reused by every cluster and every rebuild: import `ca.crt` into your browser to verify certs presented by cluster workloads. ECDSA P-256, 10 years, "dtk.io gateway CA". In-cluster: Secret `cert-manager/dtk-root-secret` behind ClusterIssuer `dtk-ca-issuer`, and ConfigMap `kube-public/dtk-ca` (see the cert-manager add-on). |
-| The https listeners' certificate | Secret `istio-ingress/dtk-gateway-tls`, from Certificate `dtk-gateway-tls` (`certificate-gateway-template.yaml`) | For `dtk.io`, `*.dtk.io`, the controller's host name and its IP. cert-manager renews it (90-day lifetime); Istio picks up the new Secret without restarting anything. |
+| The CA | `generated/dtk-ca/ca.crt`, `ca.key` | Created by `dtk` itself (`scripts/dtk/ingress-tls`, run on every `dtk` command) when missing, then reused by every cluster and every rebuild: import `ca.crt` into your browser to verify certs presented by cluster workloads. ECDSA P-256, 10 years, "desktop-kubernetes gateway CA" ("dtk.io gateway CA" if an earlier `dtk` created it). In-cluster: Secret `cert-manager/dtk-root-secret` behind ClusterIssuer `dtk-ca-issuer`, and ConfigMap `kube-public/dtk-ca` (see the cert-manager add-on). |
+| The https listeners' certificate | Secret `istio-ingress/dtk-gateway-tls`, from Certificate `dtk-gateway-tls` (`certificate-gateway-template.yaml`) | For the ingress domain and the names under it (`k8s.ingress-domain`, e.g. `dtk.io`, `*.dtk.io`), the controller's host name and its IP. cert-manager renews it (90-day lifetime); Istio picks up the new Secret without restarting anything. |
 | The client CA (`mtls` only) | ConfigMap `istio-ingress/dtk-ca` | The CA the gateway's certificate chains to, taken from the `ca.crt` cert-manager stores in `dtk-gateway-tls`. Referenced by the Gateway's `spec.tls.frontend`. |
 | Your browser's client certificate (`mtls` only) | `generated/dtk-ca/client/dtk-user.p12`, password `dtk` (also `dtk-user.crt`, `dtk-user.key`) | Created by `dtk` alongside the CA (`scripts/dtk/ingress-tls`): `CN=dtk-user`, client use only, 10 years. Recreated only if a file is missing or the CA changed. It works with every cluster's gateway, so one import lasts. |
 
@@ -223,7 +224,9 @@ connection, which is why the exemption is a separate port.
 Settings → Privacy & Security → Certificates → View Certificates → Authorities →
 Import, choose `generated/dtk-ca/ca.crt`, and tick "Trust this CA to identify
 websites". Then `https://dtk.io/...` loads without a warning. To undo, delete
-"dtk.io gateway CA" (under "desktop-kubernetes") from the same list.
+"desktop-kubernetes gateway CA" (under "desktop-kubernetes") from the same
+list. A CA created by an earlier version of `dtk` is named "dtk.io gateway CA";
+it works the same, for any ingress domain.
 
 ## Your client certificate in Firefox (mtls)
 
@@ -245,18 +248,29 @@ curl --cacert generated/dtk-ca/ca.crt --cert-type P12 \
 curl --cacert generated/dtk-ca/ca.crt https://dtk.io:8443/gw-test             # hello, world
 ```
 
-## dtk.io inside the cluster
+## The ingress domain inside the cluster
 
-`dtk.io` normally exists only in your desktop's `/etc/hosts`. The installer
-writes ConfigMap `kube-system/coredns-custom` with a CoreDNS rewrite, so inside
-the cluster `dtk.io` resolves to the gateway's Service and pods reach
-`http(s)://dtk.io/...` exactly as browsers do. The `coredns` add-on imports
+The ingress domain (`k8s.ingress-domain`, e.g. `dtk.io`) normally exists only
+in your desktop's `/etc/hosts`. The installer writes ConfigMap
+`kube-system/coredns-custom` with a CoreDNS rewrite, so inside the cluster
+`dtk.io` and every name under it (e.g. `ociregistry.dtk.io`) resolve to the
+gateway's Service, and pods reach `http(s)://dtk.io/...` exactly as browsers
+do:
+
+```
+rewrite stop {
+  name regex ^(.+\.)?dtk\.io\.$ dtk-gateway-istio.istio-ingress.svc.cluster.local. answer auto
+}
+```
+
+`answer auto` puts the name that was asked for back in the answer. The `coredns` add-on imports
 `/etc/coredns/custom/*.override` from that optional ConfigMap; the `coredns`
 ConfigMap itself stays owned by Helm. Check from any pod. The getent command
 should return the ClusterIP of dtk-gateway-istio:
 
 ```shell
 getent hosts dtk.io
+getent hosts ociregistry.dtk.io
 ```
 
 ## Pod Security

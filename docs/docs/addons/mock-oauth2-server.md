@@ -19,6 +19,9 @@ rewrite of `dtk.io` to the gateway's Service (see "Reaching it from inside the
 cluster"). The Gateway determines whether the server is reached over HTTP, 1-way,
 or mTLS. See the Istio and Nginx Gateway Fabric docs.
 
+The URLs here use `dtk.io`, the default `k8s.ingress-domain`: substitute your
+cluster's.
+
 > [!NOTE]
 > This add-on was created to test another project named _kube-term_ so you'll see
 > that sprinked throughout this guide, but there's nothing in the add-on that is
@@ -119,11 +122,14 @@ is handy for testing that a client rejects bad tokens:
 
 ## Reaching it from inside the cluster
 
-A CoreDNS rewrite resolves `dtk.io` to the cluster gateway's `Service`. The
-`istio` add-on sets this up, in ConfigMap `kube-system/coredns-custom`:
+A CoreDNS rewrite resolves `dtk.io` (and names under it) to the cluster
+gateway's `Service`. The `istio` add-on sets this up, in ConfigMap
+`kube-system/coredns-custom`:
 
 ```shell
-rewrite name exact dtk.io dtk-gateway-istio.istio-ingress.svc.cluster.local
+rewrite stop {
+  name regex ^(.+\.)?dtk\.io\.$ dtk-gateway-istio.istio-ingress.svc.cluster.local. answer auto
+}
 ```
 
 You can verify it from any pod with dns lookup tooling. Host `dtk.io` should

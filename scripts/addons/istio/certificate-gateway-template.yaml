@@ -1,8 +1,9 @@
 # The https listeners' server certificate, issued by the cert-manager add-on's
 # ClusterIssuer dtk-ca-issuer (the desktop-kubernetes CA) into Secret
 # istio-ingress/dtk-gateway-tls, which the Gateway references. Applied by
-# ./install with tls: 1way or mtls, after filling in the controller's host
-# name and IP (the IP list is left empty if the IP isn't known).
+# ./install with tls: 1way or mtls, after filling in the cluster's
+# k8s.ingress-domain and the controller's host name and IP (the IP list is
+# left empty if the IP isn't known).
 #
 # cert-manager renews it before it expires (default lifetime 90 days), and
 # Istio picks up the renewed Secret without restarting anything.
@@ -17,10 +18,10 @@ spec:
     group: cert-manager.io
     kind: ClusterIssuer
     name: dtk-ca-issuer
-  commonName: dtk.io
+  commonName: INGRESS_DOMAIN
   dnsNames:
-    - dtk.io
-    - "*.dtk.io"
+    - INGRESS_DOMAIN
+    - "*.INGRESS_DOMAIN"
     - CONTROLLER_HOSTNAME
   ipAddresses: [CONTROLLER_IPS]
   privateKey:

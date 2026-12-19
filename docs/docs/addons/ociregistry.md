@@ -61,13 +61,14 @@ and `gateway-namespace` is ignored.
 2. If you enable metrics exposition for _Ociregistry_, then the Ociregistry
    chart **requires** the `kube-prometheus-stack` addon to be installed first.
 
-The helm values specify an `HTTPRoute` with a host name of `ociregistry.dtk.io`.
-registry serves on `/`. The reason is that some tools (the Docker CLI) have
+The helm values specify an `HTTPRoute` with a host name of
+`ociregistry.<ingress domain>`, e.g. `ociregistry.dtk.io` with the default
+`k8s.ingress-domain`, on which the registry serves on `/`. The reason is that some tools (the Docker CLI) have
 trouble with a registry serving on anything other than `/`. Ingress is optional:
 if you're installing the registry exclusively as an in-cluster mirror, set
 `http-route: false`.
 
 With the ingress so configured you can test the registry by pulling through it:
-`docker pull ociregistry.io/docker.io/hello-world:latest`.
+`docker pull ociregistry.dtk.io/docker.io/hello-world:latest`.
 
 [ociregistry]: https://github.com/aceeric/ociregistry

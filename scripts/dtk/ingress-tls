@@ -52,7 +52,7 @@ if [[ ! -s $ca_dir/ca.crt || ! -s $ca_dir/ca.key ]]; then
     -pkeyopt ec_paramgen_curve:prime256v1\
     -nodes\
     -sha256\
-    -subj "/O=desktop-kubernetes/CN=dtk.io gateway CA"\
+    -subj "/O=desktop-kubernetes/CN=desktop-kubernetes gateway CA"\
     -days 3650\
     -out $ca_dir/ca.crt\
     -keyout $ca_dir/ca.key\

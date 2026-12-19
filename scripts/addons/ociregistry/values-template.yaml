@@ -6,7 +6,7 @@ httpRoute:
     - name: dtk-gateway
       namespace: GWNAMESPACE
   hostnames:
-    - ociregistry.dtk.io
+    - ociregistry.INGRESS_DOMAIN
   rules:
     - matches:
         - path:
