@@ -53,8 +53,7 @@ ingress domain, so each refuses to install while the other is enabled:
 The `Gateway`, its proxy and its TLS Secret are installed in namespace
 `istio-ingress`. Routes elsewhere reference the Gateway as `name: dtk-gateway`,
 `namespace: istio-ingress`. (Add-ons that attach routes, such as headlamp and
-mock-oauth2-server, have their own `gateway-namespace` setting, because they
-also work with the nginx-gateway-fabric add-on's Gateway.)
+mock-oauth2-server, use the Gateway of whichever gateway add-on is enabled.)
 
 **`tls: 1way` and `tls: mtls` need the `cert-manager` add-on**, which provides
 the CA that issues the gateway's certificates (see "TLS" below). Add-ons install
@@ -78,16 +77,16 @@ helm -n nginx-gateway uninstall nginx-gateway-fabric
 kubectl delete namespace nginx-gateway
 ```
 
-2 - Install this add-on:
+2 - In the config.yaml you created the cluster with, disable
+`nginx-gateway-fabric` and enable `istio`, then install this add-on:
 
 ```shell
 ./dtk install-addon istio
 ```
 
-3 - Re-point routes that referenced nginx-gateway/dtk-gateway:
-
-Edit the config.yaml file you created the cluster with, change the
-`gateway-namespace` value for the addon and re-install the addon.
+3 - Re-point routes that referenced nginx-gateway/dtk-gateway: re-install the
+add-ons that create them (e.g. `./dtk install-addon headlamp`); they now attach
+to `istio-ingress/dtk-gateway`.
 
 The Gateway API CRDs stay in place when NGF is uninstalled (the NGF add-on
 applied them with `kubectl`, not Helm), so step 2 finds them and skips that

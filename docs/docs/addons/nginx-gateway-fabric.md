@@ -22,7 +22,7 @@ domain, so each refuses to install while the other is enabled.
 
 The `Gateway`, its proxy and its TLS Secret are in namespace `nginx-gateway`.
 Add-ons that attach routes (e.g. headlamp, mock-oauth2-server, ociregistry)
-need `gateway-namespace: nginx-gateway`.
+attach them to it when this add-on is the one enabled.
 
 ## TLS
 

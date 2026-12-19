@@ -5,19 +5,28 @@
 #
 # http://<hostname>/headlamp
 #
+# The route is on the Gateway of the gateway add-on that's enabled (istio or
+# nginx-gateway-fabric); with neither, there's no route.
+#
 
 config=$1
 
 CHART_VER=0.46.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-gw_ns=$(yq '(.addons[] | select(.name == "headlamp") | .["gateway-namespace"]) // "istio-ingress"' $config)
+
+# the Gateway's namespace; empty if no gateway add-on is enabled: no route
+gw_ns=$(xec gw-namespace $config)
+http_route=true
+[[ -z "$gw_ns" ]]; then
+  http_route=false
+fi
 
 url=https://github.com/kubernetes-sigs/headlamp/releases/download/headlamp-helm-$CHART_VER/headlamp-$CHART_VER.tgz
 tgz=$DTKBASE/binaries/$(basename $url)
 xec download-obj --url=$url --dest=$tgz
 
-sed "s|GWNAMESPACE|$gw_ns|g" $script_dir/values-template.yaml >|\
+sed -e "s|GWNAMESPACE|$gw_ns|g" -e "s|HTTP_ROUTE|$http_route|g" $script_dir/values-template.yaml >|\
   $script_dir/values.yaml
 
 admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)

@@ -1,4 +1,5 @@
-# GWNAMESPACE and IMAGEVER placeholders are replaced before applying
+# The IMAGEVER placeholder is replaced before applying. The HTTPRoute is in
+# httproute-template.yaml.
 ---
 apiVersion: v1
 kind: Namespace
@@ -92,25 +93,3 @@ spec:
     - name: http
       port: 8080
       targetPort: http
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: mock-oauth2-server
-  namespace: mock-oauth2-server
-  labels:
-    app.kubernetes.io/name: mock-oauth2-server
-spec:
-  parentRefs:
-    - group: gateway.networking.k8s.io
-      kind: Gateway
-      name: dtk-gateway
-      namespace: GWNAMESPACE
-  rules:
-    - matches:
-        - path:
-            type: PathPrefix
-            value: /mock-oauth2-server
-      backendRefs:
-        - name: mock-oauth2-server
-          port: 8080

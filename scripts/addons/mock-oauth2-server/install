@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
 #
 # Installs navikt/mock-oauth2-server, a scriptable OAuth2 / OpenID Connect
-# server for testing, and publishes it on the cluster Gateway. There's no Helm
-# chart for it, so this applies plain manifests. Optional config.yaml setting
-# (default shown):
-#
-#   - name: mock-oauth2-server
-#     enabled: true
-#     gateway-namespace: istio-ingress   # namespace of the Gateway "dtk-gateway"
+# server for testing, and publishes it on the Gateway of the gateway add-on
+# that's enabled (istio or nginx-gateway-fabric; with neither, there's no
+# route). There's no Helm chart for it, so this applies plain manifests.
 #
 
 set -e
@@ -19,10 +15,17 @@ IMAGE_VER=7.0.2
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
-gw_ns=$(yq '(.addons[] | select(.name == "mock-oauth2-server") | .["gateway-namespace"]) // "istio-ingress"' $config)
+gw_ns=$(xec gw-namespace $config)
 
-sed -e "s|GWNAMESPACE|$gw_ns|g" -e "s|IMAGEVER|$IMAGE_VER|g" $script_dir/manifests-template.yaml |\
+sed -e "s|IMAGEVER|$IMAGE_VER|g" $script_dir/manifests-template.yaml |\
   kubectl --kubeconfig $admin_kubeconfig apply -f -
+
+if [[ -n "$gw_ns" ]]; then
+  sed -e "s|GWNAMESPACE|$gw_ns|g" $script_dir/httproute-template.yaml |\
+    kubectl --kubeconfig $admin_kubeconfig apply -f -
+else
+  echo "mock-oauth2-server: no gateway add-on enabled: no HTTPRoute"
+fi
 
 echo "waiting for mock-oauth2-server to be ready"
 kubectl --kubeconfig $admin_kubeconfig -n mock-oauth2-server rollout status deployment/mock-oauth2-server\

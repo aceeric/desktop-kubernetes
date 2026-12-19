@@ -53,15 +53,16 @@ Some Add-Ons support additional attributes. E.g.:
 
 ```yaml
 addons:
-  - name: headlamp
+  - name: ociregistry
     enabled: true
-    gateway-namespace: istio-ingress
+    http-route: false
 ```
 
-Above, the _headlamp_ Add-on needs to know the gateway namespace so it can attach
-it's `HTTPRoute` to the gateway. The gateway name is always `dtk-gateway` but
-the gateway can be installed either by `nginx-gateway-fabric` (in the
-`nginx-gateway` namespace) or by `istio` in the `istio-ingress` namespace.
+Add-ons that publish an `HTTPRoute` (headlamp, mock-oauth2-server, ociregistry)
+attach it to the Gateway `dtk-gateway` of the gateway add-on that's enabled:
+`istio` (namespace `istio-ingress`) or `nginx-gateway-fabric` (namespace
+`nginx-gateway`). With neither enabled they create no route
+(`scripts/addons/helpers/gw-namespace`).
 
 Supported attributes will be in the `config.yaml` included with the project
 

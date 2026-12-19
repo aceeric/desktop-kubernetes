@@ -50,14 +50,16 @@ addons:
 Defaults to `true`: the add-on creates an `HTTPRoute` on the cluster Gateway
 (see "Ingress" below). Set it to `false` when the registry only serves inside
 the cluster, e.g. as the `containerd` mirror (`containerd-mirror-enabled`),
-which reaches it through its NodePort on each host. Then no Gateway is needed,
-and `gateway-namespace` is ignored.
+which reaches it through its NodePort on each host. Then no Gateway is needed.
+The route attaches to the Gateway of the gateway add-on that's enabled (`istio`
+or `nginx-gateway-fabric`); with neither, there's no route whatever
+`http-route` says.
 
 ## Ingress
 
 1. At this time, only the Kubernetes Gateway API is supported for ingress. This
-   means that, unless `http-route` is `false`, you must install the `istio` or
-   the `nginx-gateway-fabric` addon **before** this add-on.
+   means that, for a route, you must enable the `istio` or the
+   `nginx-gateway-fabric` addon, listed **before** this add-on.
 2. If you enable metrics exposition for _Ociregistry_, then the Ociregistry
    chart **requires** the `kube-prometheus-stack` addon to be installed first.
 

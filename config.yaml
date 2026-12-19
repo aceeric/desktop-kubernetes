@@ -16,8 +16,7 @@ addons:
     enabled: true
   - name: mock-oauth2-server
     enabled: false
-    comment: For OIDC testing. Requires a Gateway (creates an HTTPRoute)
-    gateway-namespace: istio-ingress
+    comment: For OIDC testing. Creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: ociregistry
     enabled: false
     image-path:
@@ -27,12 +26,10 @@ addons:
       sclass: openebs-hostpath
       storage: 5Gi
     http-route: true
-    gateway-namespace: istio-ingress
-    comment: With http-route true (the default), requires a Gateway (creates an HTTPRoute)
+    comment: With http-route true (the default), creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: headlamp
     enabled: true
-    gateway-namespace: istio-ingress
-    comment: Requires a Gateway (creates an HTTPRoute)
+    comment: Creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: metrics-server
     enabled: true
   - name: kube-prometheus-stack

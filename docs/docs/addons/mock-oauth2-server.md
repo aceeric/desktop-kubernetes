@@ -33,10 +33,12 @@ cluster's.
 addons:
   - name: mock-oauth2-server
     enabled: true
-    gateway-namespace: istio-ingress   # optional; this is the default
 ```
 
-With the `nginx-gateway-fabric` add-on, set `gateway-namespace: nginx-gateway`.
+The route attaches to the Gateway of the gateway add-on that's enabled
+(`istio-ingress/dtk-gateway` or `nginx-gateway/dtk-gateway`). With neither,
+the add-on creates no route, and the server is reachable only in the cluster,
+at `http://mock-oauth2-server.mock-oauth2-server.svc:8080`.
 
 ## Issuers
 

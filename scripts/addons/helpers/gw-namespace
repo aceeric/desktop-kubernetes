@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+#
+# Prints the namespace of the cluster's Gateway "dtk-gateway", which add-ons
+# attach their HTTPRoutes to, from the gateway add-on enabled in config.yaml:
+#
+#   istio                 istio-ingress
+#   nginx-gateway-fabric  nginx-gateway
+#   neither               (empty: the add-on creates no HTTPRoute)
+#
+# Usage:
+#
+#   gw_ns=$(xec gw-namespace <config.yaml>)
+#
+# Both enabled is refused by the gateway add-ons themselves
+# (gateway-exclusive); this prints istio's namespace then.
+#
+
+config=$1
+
+enabled() {
+  [[ $(yq "(.addons[] | select(.name == \"$1\") | .enabled) // false" $config) == true ]]
+}
+
+if enabled istio; then
+  echo istio-ingress
+elif enabled nginx-gateway-fabric; then
+  echo nginx-gateway
+else
+  echo ""
+fi

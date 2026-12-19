@@ -13,15 +13,17 @@ CHART_VER=2.3.0
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Get settings from configuration yaml
-gw_ns=$(yq '(.addons[] | select(.name == "ociregistry") | .["gateway-namespace"]) // "istio-ingress"' $config)
+# the Gateway's namespace, empty if no gateway add-on is enabled (no route)
+gw_ns=$(xec gw-namespace $config)
 ingress_domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
 ps_enabled=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["enabled"]) // "false"' $config)
 ps_sclass=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["sclass"]) // ""' $config)
 ps_storage=$(yq '(.addons[] | select(.name == "ociregistry") | .["persistence"]["storage"]) // ""' $config)
-# http-route: false serves the registry in-cluster only (no HTTPRoute). yq's //
-# treats false as unset, so test for false explicitly.
+# http-route: false serves the registry in-cluster only (no HTTPRoute), as does
+# having no gateway add-on. yq's // treats false as unset, so test for false
+# explicitly.
 http_route=$(yq '.addons[] | select(.name == "ociregistry") | .["http-route"]' $config)
-if [[ "$http_route" == false ]]; then
+if [[ "$http_route" == false || -z "$gw_ns" ]]; then
   http_route=false
 else
   http_route=true
