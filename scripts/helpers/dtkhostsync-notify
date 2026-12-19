@@ -18,6 +18,10 @@
 # cluster admin kubeconfig which in turn has the IP of the first VM (the control
 # plane), and dtkhostsync.cluster-domain if set.
 #
+# You can test it directly, if `dtkhostsync.py` (or the systemd service) is running. E.g.:
+#
+# GENERATED=$PWD/generated/my-cluster scripts/helpers/dtkhostsync-notify up ./my-cluster.config.yaml
+#
 
 op=$1
 config=$2

@@ -16,7 +16,8 @@ The add-on requires a Gateway named `dtk-gateway` (the `istio` add-on; or
 `nginx-gateway-fabric`, see below). For pods to reach the issuer at `dtk.io`, as
 an OIDC client running in the cluster must, the cluster also needs the CoreDNS
 rewrite of `dtk.io` to the gateway's Service (see "Reaching it from inside the
-cluster").
+cluster"). The Gateway determines whether the server is reached over HTTP, 1-way,
+or mTLS. See the Istio and Nginx Gateway Fabric docs.
 
 > [!NOTE]
 > This add-on was created to test another project named _kube-term_ so you'll see
@@ -73,12 +74,12 @@ URLs with the scheme and the Host header's port, so:
 
 ...are three different issuers.
 
-With the add-on's `tls: 1way` or `mtls` you can elect to use port 8443 because
-it doesn't request a client certificate as 443 does, so in-cluster clients can
-call it in either mode, and the issuer stays the same when you switch between
-them. With `tls: none`, use `http://dtk.io/...`. Over https, clients in the
-cluster must trust the gateway's CA which is installed by the `cert-manager`
-addon in `ConfigMap` `kube-public/dtk-ca`.
+With the istio/nginx-gateway-fabric add-on's `tls: 1way` or `mtls` you can elect
+to use port 8443 because it doesn't request a client certificate as 443 does, so
+in-cluster clients can call it in either mode, and the issuer stays the same
+when you switch between them. With `tls: none`, use `http://dtk.io/...`. Over
+https, clients in the cluster must trust the gateway's CA which is installed by
+the `cert-manager` addon in `ConfigMap` `kube-public/dtk-ca`.
 
 ## Verifying the add-on
 
