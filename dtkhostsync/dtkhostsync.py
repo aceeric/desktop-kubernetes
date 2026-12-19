@@ -9,11 +9,12 @@
 # objects of each registered cluster and rewrites that cluster's block in
 # /etc/hosts:
 #
-#   # BEGIN dtkhostsync cluster-a
+#   # BEGIN dtkhostsync cluster-a updated 2026-12-18T22:07:00Z
 #   192.168.122.51 cluster-a.io
 #   192.168.122.51 headlamp.cluster-a.io
 #   # END dtkhostsync cluster-a
 #
+# The time on the BEGIN line (UTC) is when the block's entries last changed.
 # Lines outside dtkhostsync blocks are never changed. See README.md.
 #
 # Requires Python 3.9+ and the "kubernetes" and "PyYAML" packages.
@@ -43,6 +44,7 @@ ANNOTATION = "desktop-kubernetes.io/hostname"
 SUPPORTED_KINDS = ("httproute", "service")
 BEGIN_MARK = "# BEGIN dtkhostsync "
 END_MARK = "# END dtkhostsync "
+UPDATED = "updated"
 
 # Calls to a cluster's API server: a cluster can be stopped at any time, so
 # fail fast and try again next interval.
@@ -219,19 +221,21 @@ def parse_hosts(text):
     """Splits a hosts file into (lines, blocks).
 
     lines keeps every line outside dtkhostsync blocks, in order, with a
-    (BLOCK, name) placeholder where each block was. blocks maps cluster
-    name -> list of (ip, host). A block without its END line isn't a block:
-    its lines are kept as ordinary lines, so a damaged file loses nothing.
+    (BLOCK, name, begin line, entries) placeholder where each block was.
+    blocks maps cluster name -> list of (ip, host). The BEGIN line's name is
+    its first word (after it: "updated <time>", or nothing in a block from an
+    older dtkhostsync). A block without its END line isn't a block: its lines
+    are kept as ordinary lines, so a damaged file loses nothing.
     """
     lines, blocks = [], {}
     current, raw = None, []
     for line in text.splitlines():
-        if current is None and line.startswith(BEGIN_MARK):
-            current, raw = line[len(BEGIN_MARK):].strip(), [line]
+        if current is None and line.startswith(BEGIN_MARK) and line[len(BEGIN_MARK):].split():
+            current, raw = line[len(BEGIN_MARK):].split()[0], [line]
         elif current is not None and line.startswith(END_MARK):
             blocks[current] = [(f[0], host) for f in (l.split() for l in raw[1:])
                                if len(f) >= 2 and not f[0].startswith("#") for host in f[1:]]
-            lines.append((BLOCK, current))
+            lines.append((BLOCK, current, raw[0], blocks[current]))
             current = None
         elif current is not None:
             raw.append(line)
@@ -245,13 +249,16 @@ def parse_hosts(text):
 def render_hosts(lines, blocks):
     """The hosts file with exactly `blocks`: a block that was already in the
     file stays where it was, a new one is appended, a block not in `blocks`
-    is dropped. Lines outside blocks are unchanged."""
+    is dropped. Lines outside blocks are unchanged. A block whose entries are
+    unchanged keeps its BEGIN line, so its time; a new or changed one is
+    stamped now."""
     out, placed = [], set()
     for line in lines:
         if isinstance(line, tuple) and line[0] is BLOCK:
-            name = line[1]
+            _, name, begin, old_entries = line
             if name in blocks and name not in placed:
-                out.extend(render_block(name, blocks[name]))
+                same = blocks[name] == old_entries
+                out.extend(render_block(name, blocks[name], begin if same else None))
                 placed.add(name)
         else:
             out.append(line)
@@ -261,8 +268,14 @@ def render_hosts(lines, blocks):
     return "\n".join(out) + "\n"
 
 
-def render_block(name, entries):
-    return [BEGIN_MARK + name] + [f"{ip} {host}" for ip, host in entries] + [END_MARK + name]
+def utc_now():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def render_block(name, entries, begin=None):
+    """A block's lines. `begin`: the BEGIN line to keep; None stamps it now."""
+    begin = begin or f"{BEGIN_MARK}{name} {UPDATED} {utc_now()}"
+    return [begin] + [f"{ip} {host}" for ip, host in entries] + [END_MARK + name]
 
 
 def read_hosts(path):

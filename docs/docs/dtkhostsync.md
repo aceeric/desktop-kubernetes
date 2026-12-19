@@ -9,19 +9,21 @@ An updated `/etc/hosts` might look like the following in which both `cluster-a`
 and `foo` are currently up and running:
 
 ```
-# BEGIN dtkhostsync cluster-a
+# BEGIN dtkhostsync cluster-a updated 2026-12-18T22:07:00Z
 192.168.122.51 cluster-a.io
 192.168.122.51 headlamp.cluster-a.io
 192.168.122.51 mock-oauth2-server.cluster-a.io
 # END dtkhostsync cluster-a
-# BEGIN dtkhostsync foo
+# BEGIN dtkhostsync foo updated 2026-12-18T21:40:12Z
 192.168.122.52 grafana.foo.me
 192.168.122.52 ociregistry.foo.me
 # END dtkhostsync foo
 ```
 
 Each cluster has its own block, pointing at its controller VM, where the
-cluster's gateway listens. Lines outside dtkhostsync blocks are never changed.
+cluster's gateway listens. The time on each `BEGIN` line (UTC) is when that
+block's entries last changed: a sync that finds nothing new leaves the block,
+and its time, alone. Lines outside dtkhostsync blocks are never changed.
 Nothing runs in the cluster, nothing in the cluster calls the desktop (so no
 firewall rule), deleted objects disappear from `/etc/hosts`, and clusters don't
 overwrite each other.

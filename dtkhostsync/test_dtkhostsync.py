@@ -17,6 +17,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 import urllib.request
 
 import dtkhostsync as d
@@ -108,12 +109,24 @@ class TestHostsFile(unittest.TestCase):
 
     def test_replace_add_drop(self):
         lines, _ = d.parse_hosts(self.ORIGINAL)
-        out = d.render_hosts(lines, {"old": [("10.0.0.1", "a.io")], "new": [("10.0.0.2", "b.io")]})
+        with mock.patch.object(d, "utc_now", return_value="2026-12-18T22:07:00Z"):
+            out = d.render_hosts(lines, {"old": [("10.0.0.1", "a.io")], "new": [("10.0.0.2", "b.io")]})
         self.assertEqual(out, "127.0.0.1 localhost\n"
-                              "# BEGIN dtkhostsync old\n10.0.0.1 a.io\n# END dtkhostsync old\n"
+                              "# BEGIN dtkhostsync old updated 2026-12-18T22:07:00Z\n10.0.0.1 a.io\n# END dtkhostsync old\n"
                               "::1 ip6-localhost\n"
-                              "# BEGIN dtkhostsync new\n10.0.0.2 b.io\n# END dtkhostsync new\n")
+                              "# BEGIN dtkhostsync new updated 2026-12-18T22:07:00Z\n10.0.0.2 b.io\n# END dtkhostsync new\n")
         self.assertEqual(d.render_hosts(lines, {}), "127.0.0.1 localhost\n::1 ip6-localhost\n")
+
+    def test_update_time(self):
+        # the time changes only with the block's entries
+        stamped = "# BEGIN dtkhostsync a updated 2026-01-01T00:00:00Z\n10.0.0.1 a.io\n# END dtkhostsync a\n"
+        lines, blocks = d.parse_hosts(stamped)
+        self.assertEqual(blocks, {"a": [("10.0.0.1", "a.io")]})
+        with mock.patch.object(d, "utc_now", return_value="2026-12-18T22:07:00Z"):
+            self.assertEqual(d.render_hosts(lines, blocks), stamped)
+            self.assertEqual(d.render_hosts(lines, {"a": [("10.0.0.2", "a.io")]}),
+                             "# BEGIN dtkhostsync a updated 2026-12-18T22:07:00Z\n10.0.0.2 a.io\n# END dtkhostsync a\n")
+        self.assertRegex(d.utc_now(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 
     def test_unterminated_block_is_kept(self):
         text = "127.0.0.1 localhost\n# BEGIN dtkhostsync x\n10.0.0.1 a.io\n10.0.0.2 mine.io\n"
