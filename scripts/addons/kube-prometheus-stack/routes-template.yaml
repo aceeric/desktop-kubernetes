@@ -1,0 +1,37 @@
+# Route values for ./install when a gateway add-on is enabled: Grafana at
+# /grafana and Prometheus at /prometheus on its Gateway "dtk-gateway", each
+# serving under its path. ./install replaces GW_NAMESPACE (from
+# gw-namespace) and INGRESS_DOMAIN (k8s.ingress-domain).
+grafana:
+  grafana.ini:
+    server:
+      domain: INGRESS_DOMAIN
+      root_url: "%(protocol)s://%(domain)s/grafana/"
+      serve_from_sub_path: true
+  route:
+    main:
+      enabled: true
+      parentRefs:
+        - name: dtk-gateway
+          namespace: GW_NAMESPACE
+      matches:
+        - path:
+            type: PathPrefix
+            value: /grafana
+
+prometheus:
+  prometheusSpec:
+    # the operator passes this to Prometheus as --web.route-prefix; Grafana's
+    # Prometheus datasource follows it
+    routePrefix: /prometheus
+    externalUrl: http://INGRESS_DOMAIN/prometheus
+  route:
+    main:
+      enabled: true
+      parentRefs:
+        - name: dtk-gateway
+          namespace: GW_NAMESPACE
+      matches:
+        - path:
+            type: PathPrefix
+            value: /prometheus

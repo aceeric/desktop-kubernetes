@@ -2,6 +2,17 @@
 #
 # Helm-installs the kube-prometheus stack.
 #
+# With a gateway add-on enabled (istio or nginx-gateway-fabric), Grafana and
+# Prometheus are also published on its Gateway, like headlamp:
+#
+#   http(s)://<hostname>/grafana
+#   http(s)://<hostname>/prometheus
+#
+# and then serve under those paths, on their NodePorts too
+# (http://<node>:30300/grafana, http://<node>:30900/prometheus). If no gateway
+# controller installed, then they serve on http://<node>:30300 and
+# http://<node>:30900
+#
 
 config=$1
 
@@ -39,11 +50,28 @@ systemd_components=()
 [[ "$containerized_cplane" == *kube-controller-manager* || "$containerized_cplane" == all ]] ||\
   systemd_components+=(kube-controller-manager)
 
+# Routes for Grafana and Prometheus on the Gateway of the gateway add-on
+# that's enabled, if any (gw-namespace), with each serving under its path:
+# routes.yaml, filled in; routes-empty.yaml with no gateway add-on.
+
+gw_ns=$(xec gw-namespace $config)
+ingress_domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
+
+if [[ -n "$gw_ns" ]]; then
+  route_values=$script_dir/routes.yaml
+  sed -e "s|GW_NAMESPACE|$gw_ns|g"\
+      -e "s|INGRESS_DOMAIN|$ingress_domain|g"\
+      $script_dir/routes-template.yaml >| $route_values
+else
+  route_values=$script_dir/routes-empty.yaml
+fi
+
 helm upgrade --install kube-prometheus $tgz\
   --namespace kube-prometheus\
   --create-namespace\
   --kubeconfig $admin_kubeconfig\
   --values $script_dir/values.yaml\
+  --values $route_values\
   --wait
 
 # Replace the EndpointSlices this script made before (the set of systemd

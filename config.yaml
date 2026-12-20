@@ -34,7 +34,7 @@ addons:
     enabled: true
   - name: kube-prometheus-stack
     enabled: true
-    comment: Requires metrics-server
+    comment: Requires metrics-server. Creates HTTPRoutes (/grafana, /prometheus) on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: openebs
     enabled: true
   - name: nfs-provisioner
