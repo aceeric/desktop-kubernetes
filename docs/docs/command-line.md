@@ -20,6 +20,7 @@ dtk command [sub-command] [flags]
 | | files | Reports on which core k8s components have already been downloaded to the file system. |
 | install-addon | The addon name | Install an add-on from the scripts/addons directory. See the [Add-Ons](add-ons.md) section for more detail. |
 | check-tools | n/a | Reports on the presence or absence, and version, of the tools used by the CLI to provision a cluster. |
+| validate-config | n/a | Checks the configuration yaml against `config-schema` (every command does this first) and changes nothing. Run it after editing the configuration or the schemas. |
 | version | n/a | Displays this CLI version. |
 | help | n/a | Displays this help. |
 

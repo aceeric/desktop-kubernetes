@@ -43,8 +43,14 @@ source $DTKBASE/scripts/helpers/dtk-helpers
 # parse the command line
 parse_cmdline "$@"
 
-# ensure configuration file exists and parses
+# ensure configuration file exists and matches config-schema (exits if not)
 validate_config_file
+
+# validate-config: that check is all it does
+if [[ $operation == validate-config ]]; then
+  echo "$config matches config-schema"
+  exit 0
+fi
 
 # read the config file and set vars above (two steps, so that a
 # parse-config.py error stops dtk: its message is already on stderr)

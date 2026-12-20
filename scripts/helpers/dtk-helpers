@@ -86,6 +86,9 @@ function parse_cmdline() {
       check-tools)
         operation="$arg"
         ;;
+      validate-config)
+        operation="$arg"
+        ;;
       create-template-vm)
         operation="$arg"
         ;;
@@ -154,7 +157,7 @@ function parse_cmdline() {
   fi
 
   valid_ops=(".cluster-create." ".cluster-delete." ".cluster-up." ".cluster-down." ".install-addon." ".install-addons."
-  ".kubeconfig." ".verify-upstreams." ".verify-files." ".check-tools." ".version." ".help." ".create-template-vm.")
+  ".kubeconfig." ".verify-upstreams." ".verify-files." ".check-tools." ".validate-config." ".version." ".help." ".create-template-vm.")
   if [[ ! ${valid_ops[@]} =~ ".$operation." ]]; then
     echo "unknown operation '$operation', try: ./dtk help (the command line was re-designed in version v1.34.1-1)"
     exit 1

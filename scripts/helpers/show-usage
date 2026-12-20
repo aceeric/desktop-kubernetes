@@ -45,6 +45,9 @@ done <<< '
                                       E.g.: eval `./dtk --config mycluster.yaml kubeconfig`
     check-tools    n/a                Reports on the presence or absence, and version, of the tools
                                       used by the CLI to provision a cluster.
+    validate-config n/a               Checks the configuration yaml against config-schema (every
+                                      command does this first) and changes nothing. Run it after
+                                      editing the configuration, or config-schema.
     version        n/a                Displays the version.
     help           n/a                Displays this help.
 

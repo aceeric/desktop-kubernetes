@@ -18,6 +18,12 @@ for its entry in `addons`, with each setting's type, default and description.
 `dtk` checks the file against them before it does anything else, so a misspelled
 key, a value of the wrong type or an add-on without a schema stops it with a
 message naming the key. A new setting, or a new add-on, needs its schema entry.
+To check a file without doing anything else, e.g. after editing it or the
+schemas:
+
+```shell
+./dtk --config my-cluster.config.yaml validate-config
+```
 The check uses Python's `jsonschema` package (e.g.
 `apt install python3-jsonschema`).
 
