@@ -8,15 +8,12 @@ addons:
     enabled: true
   - name: nginx-gateway-fabric
     enabled: false
-    comment: Installs a Gateway in nginx-gateway namespace. Enable only one of nginx-gateway-fabric and istio
   - name: istio
     enabled: true
-    comment: The default. Installs a Gateway in istio-ingress namespace. Enable only one of istio and nginx-gateway-fabric
   - name: cert-manager
     enabled: true
   - name: mock-oauth2-server
     enabled: false
-    comment: For OIDC testing. Creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: ociregistry
     enabled: false
     image-path:
@@ -26,18 +23,14 @@ addons:
       sclass: openebs-hostpath
       storage: 5Gi
     http-route: true
-    comment: With http-route true (the default), creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: headlamp
     enabled: true
-    comment: Creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: kube-term
     enabled: false
-    comment: Browser terminal (kubectl, helm, k9s) at /terminal, user admin, password dtk. Creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: metrics-server
     enabled: true
   - name: kube-prometheus-stack
     enabled: true
-    comment: Requires metrics-server. Creates HTTPRoutes (/grafana, /prometheus) on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: openebs
     enabled: true
   - name: nfs-provisioner
