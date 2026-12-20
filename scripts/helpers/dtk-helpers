@@ -169,7 +169,8 @@ function parse_cmdline() {
 }
 
 #
-# Validates the config.yaml file.
+# Checks that the config.yaml file exists. (dtk then parses it with
+# parse-config.py, which stops dtk on an invalid key.)
 #
 function validate_config_file() {
   config=$(realpath $config)
@@ -177,7 +178,6 @@ function validate_config_file() {
     echo "config file not found: $config"
     exit 1
   fi
-  scripts/helpers/parse-config.py $config check || exit
 }
 
 #

@@ -46,8 +46,12 @@ parse_cmdline "$@"
 # ensure configuration file exists and parses
 validate_config_file
 
-# read the config file and set vars above
-eval $($DTKBASE/scripts/helpers/parse-config.py $config)
+# read the config file and set vars above (two steps, so that a
+# parse-config.py error stops dtk: its message is already on stderr)
+if ! config_vars=$($DTKBASE/scripts/helpers/parse-config.py $config); then
+  exit 1
+fi
+eval "$config_vars"
 
 # allow the command line to override configuration file settings
 set_cmdline_overrides

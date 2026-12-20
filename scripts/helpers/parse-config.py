@@ -6,7 +6,13 @@
 #
 # scripts/helpers/parse-config.py ./config.yaml
 #
-# This script is intended to be sourced by the 'dtk' script to set script variables.
+# The 'dtk' script evals the output to set script variables:
+#
+#   if ! vars=$(scripts/helpers/parse-config.py $config); then exit 1; fi
+#   eval "$vars"
+#
+# (eval $(...) alone would lose this script's exit status.) Values are shell
+# quoted. On an error the script prints it to stderr and exits 1.
 # For example, if 'config.yaml' has:
 #
 # kvm:
@@ -20,7 +26,7 @@
 # script cares about.
 #
 
-import yaml, sys, os
+import shlex, sys, yaml
 
 valid_configs = [
     "k8s.cluster-name",
@@ -45,13 +51,21 @@ skip_configs = [
     "k8s.containerd-mirror"
 ]
 
-quiet = False
-config_file = sys.argv[1]
-if len(sys.argv) == 3:
-    quiet = True
 
-with open(config_file, "r") as file:
-    cfg = yaml.safe_load(file)
+def fail(message):
+    print("error: " + message, file=sys.stderr)
+    sys.exit(1)
+
+
+config_file = sys.argv[1]
+
+try:
+    with open(config_file, "r") as file:
+        cfg = yaml.safe_load(file)
+except (OSError, yaml.YAMLError) as e:
+    fail("can't read %s: %s" % (config_file, e))
+if not isinstance(cfg, dict):
+    fail("%s isn't a YAML mapping" % config_file)
 
 vars = ""
 newline = ""
@@ -59,7 +73,7 @@ newline = ""
 for key in list(cfg.keys()):
     # virt is a top level key
     if key == "virt":
-        vars = vars + "%svirt=%s" % (newline, cfg[key])
+        vars = vars + "%svirt=%s" % (newline, shlex.quote(str(cfg[key])))
         newline = "\n"
     elif key not in ["k8s", "kvm", "vbox", "vm"]:
         continue
@@ -69,16 +83,14 @@ for key in list(cfg.keys()):
             if config in skip_configs:
                 continue
             if not config in valid_configs:
-                print("error: unsupported configuration: " + config)
-                os._exit(1)
+                fail("unsupported configuration: " + config)
             val = "" if cfg[key][subkey] is None else cfg[key][subkey]
             if str(val) == "True":
                 val = "1"
             elif str(val) == "False":
                 val = "0"
             var = (key + "-" + subkey).replace("-", "_")
-            vars = vars + "%s%s=%s" % (newline, var, val)
+            vars = vars + "%s%s=%s" % (newline, var, shlex.quote(str(val)))
             newline = "\n"
 
-if not quiet:
-    print(vars)
+print(vars)
