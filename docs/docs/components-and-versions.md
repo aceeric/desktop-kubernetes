@@ -32,11 +32,11 @@ The categories are:
 | Guest VM | Rocky Linux ISO | 8.10 | - | - |
 | Guest VM | Alma Linux ISO | 8.10, 9.7, 10.3 _(10.3 is the default)_ | - | - |
 | Guest VM | Virtual Box Guest Additions ISO | 7.0.18 | Yes | - |
-| Kubernetes | kube-apiserver | 1.37.0 | - | - |
-| Kubernetes | kube-controller-manager | 1.37.0 | - | - |
-| Kubernetes | kube-scheduler | 1.37.0 | - | - |
-| Kubernetes | kubelet | 1.37.0 | - | - |
-| Kubernetes | kube-proxy (if installed) | 1.37.0 | - | - |
+| Kubernetes | kube-apiserver | 1.38.0 | - | - |
+| Kubernetes | kube-controller-manager | 1.38.0 | - | - |
+| Kubernetes | kube-scheduler | 1.38.0 | - | - |
+| Kubernetes | kubelet | 1.38.0 | - | - |
+| Kubernetes | kube-proxy (if installed) | 1.38.0 | - | - |
 | Kubernetes | etcd | v3.7.1 | - | - |
 | Kubernetes | crictl | v1.36.0 | - | - |
 | Kubernetes | runc | v1.5.1 | - | - |
