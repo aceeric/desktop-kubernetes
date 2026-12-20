@@ -1,5 +1,27 @@
 # CHANGELOG
 
+## 19-Dec-2026
+
+Tag: `v1.38.0`
+
+1. Kubernetes 1.38.0 (not certified yet)
+2. Add configuration schema validation and more concise addon config parsing (fewer LOC)
+3. Add [kube-term](https://artifacthub.io/packages/helm/kube-term/kube-term) addon
+4. Mod **kube-prometheus-stack** to use `EndpointSlice`s for k8s components running as systemd services (eliminates warnings during Helm install)
+5. Add tls support to **nginx-gateway-fabric** (equivalency with istio)
+6. Add configurable cluster ingress domains (supports multi-cluster testing)
+7. Update **ociregistry** - make `HTTPRoute` optional if only serving in-cluster, add configurable persistence via `config.yaml`
+8. Remove `hostsfile-server`, replace with `dtkhostsync`. Remove `kubernetes-dashboard` and `external-dns` from `config.yaml`
+9. Add CoreDNS support for cluster dns name rewrite - provides in-cluster name resolution of cluster domain (suports mock-oauth2-server)
+10. Implement `dtkhostsync-notify` for automatic `/etc/hosts` update on cluster create / up / down
+11. Implement cluster CA generation to support 1-way TLS and mTLS in `HTTPRoute`s (makes desktop-kubernetes simulate the corp environment)
+12. Use cert-manager for `Gateway` cert management
+13. Addons: calico v3.33.1, cilium 1.20.5, coredns 1.50.8, external-dns 1.24.0, kube-prometheus-stack 94.5.0, nginx-gateway-fabric 2.9.1, ociregistry 2.3.0
+14. Gateway namespace configurable vs hard-coded in all addons that create HTTPRoutes - based on the selected Gateway controller (istio, or nginx-gateway-fabric)
+16. Add [istio](https://artifacthub.io/packages/search?ts_query_web=istio-official&sort=relevance&page=1) and [mock-oauth2-server](https://github.com/navikt/mock-oauth2-server) add-ons
+16. Alma 10.3
+17. Disable swap when creating the OS (must have broken in prior kickstart mods)
+
 ## 10-Nov-2026
 Commit: `488b230`
 
