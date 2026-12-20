@@ -18,7 +18,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # the Gateway's namespace; empty if no gateway add-on is enabled: no route
 gw_ns=$(xec gw-namespace $config)
 http_route=true
-[[ -z "$gw_ns" ]]; then
+if [[ -z "$gw_ns" ]]; then
   http_route=false
 fi
 
