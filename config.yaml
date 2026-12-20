@@ -30,6 +30,9 @@ addons:
   - name: headlamp
     enabled: true
     comment: Creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
+  - name: kube-term
+    enabled: false
+    comment: Browser terminal (kubectl, helm, k9s) at /terminal, user admin, password dtk. Creates an HTTPRoute on the istio or nginx-gateway-fabric Gateway, whichever is enabled
   - name: metrics-server
     enabled: true
   - name: kube-prometheus-stack

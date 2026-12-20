@@ -9,6 +9,7 @@ nav:
   - Add-Ons:
     - Introduction: addons/introduction.md
     - Istio: addons/istio.md
+    - Kube-term: addons/kube-term.md
     - Mock OAuth2 Server: addons/mock-oauth2-server.md
     - Nginx Gateway Fabric: addons/nginx-gateway-fabric.md
     - Ociregistry: addons/ociregistry.md

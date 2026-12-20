@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+#
+# Helm-installs kube-term (https://github.com/aceeric/kube-term), a browser
+# terminal with kubectl, helm and k9s, in per-session mode with basic auth:
+# user "admin", password "dtk", role devops (cluster-admin). After
+# installation, access it on:
+#
+# http(s)://<hostname>/terminal
+#
+# The route is on the Gateway of the gateway add-on that's enabled (istio or
+# nginx-gateway-fabric); with neither, there's no route.
+#
+
+set -e
+
+config=$1
+
+CHART_VER=1.1.0
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
+
+# the Gateway's namespace; empty if no gateway add-on is enabled: no route
+gw_ns=$(xec gw-namespace $config)
+http_route=true
+[[ -n "$gw_ns" ]] || http_route=false
+
+url=oci://ghcr.io/aceeric/charts/kube-term
+tarball=kube-term-$CHART_VER.tgz
+xec helm-pull --url=$url --dest=$DTKBASE/binaries --version=$CHART_VER --tarball=$tarball
+
+sed -e "s|GWNAMESPACE|$gw_ns|g" -e "s|HTTP_ROUTE|$http_route|g" $script_dir/values-template.yaml >|\
+  $script_dir/values.yaml
+
+helm upgrade --install kube-term $DTKBASE/binaries/$tarball\
+  --namespace kube-term\
+  --create-namespace\
+  --kubeconfig $admin_kubeconfig\
+  --values $script_dir/values.yaml\
+  --wait
+
+if [[ -n "$gw_ns" ]]; then
+  echo "kube-term: http(s)://<hostname>/terminal (user admin, password dtk)"
+else
+  echo "kube-term: no gateway add-on enabled: no route (kubectl -n kube-term port-forward svc/kube-term 8080, then http://localhost:8080/terminal)"
+fi

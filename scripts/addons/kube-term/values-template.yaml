@@ -1,0 +1,20 @@
+# kube-term values for the dtk add-on. ./install replaces HTTP_ROUTE and
+# GWNAMESPACE (gw-namespace: the Gateway of the gateway add-on that's
+# enabled; no route with neither) and writes values.yaml.
+#
+# Per-session mode (the chart's default), basic auth, one user with the
+# devops role (cluster-admin).
+
+httpRoute:
+  enabled: HTTP_ROUTE
+  parentRef:
+    name: dtk-gateway
+    namespace: GWNAMESPACE
+
+auth:
+  basic:
+    enabled: true
+    users:
+      - username: admin
+        password: dtk
+        role: devops

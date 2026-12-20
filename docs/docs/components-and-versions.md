@@ -60,6 +60,7 @@ To install different add-on versions change the version in the `scripts/addons` 
 | Ingress NGINX Controller            | 4.14.1  |(1)|
 | Istio                               | 1.30.9  ||
 | Kube Prometheus Stack               | 94.5.0 ||
+| Kube-term                           | 1.1.0   ||
 | Kubernetes Dashboard                | 7.14.0  |(1)|
 | Metrics Server                      | 3.14.0  ||
 | Mock Oauth2 Server                  | 7.0.2   ||

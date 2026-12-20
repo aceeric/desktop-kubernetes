@@ -59,7 +59,7 @@ addons:
 ```
 
 Add-ons that publish an `HTTPRoute` (headlamp, kube-prometheus-stack,
-mock-oauth2-server, ociregistry)
+kube-term, mock-oauth2-server, ociregistry)
 attach it to the Gateway `dtk-gateway` of the gateway add-on that's enabled:
 `istio` (namespace `istio-ingress`) or `nginx-gateway-fabric` (namespace
 `nginx-gateway`). With neither enabled they create no route
