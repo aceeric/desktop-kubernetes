@@ -191,7 +191,8 @@ All on `http://127.0.0.1:<port>`. Bodies are JSON.
 | `DELETE /v1/clusters/<name>` | | Unregisters and removes the block (`dtk down`, `dtk delete`); also removes a leftover block of an unregistered cluster. `404` if neither exists |
 | `GET /v1/clusters` | | Registered clusters: kubeconfig, IP, cluster domain, status (`ok` or why the last read failed), names, conflicts, problems, time of the last successful read |
 
-`kubeconfig` is required and must be readable by the server. `ip` defaults to
+`kubeconfig` is required: an absolute path (the server, e.g. the systemd
+service, doesn't run in the caller's directory) to a file the server can read. `ip` defaults to
 the address in the kubeconfig's `server:` (for desktop-kubernetes, the
 controller VM). `cluster-domain` is optional. Registering reads the cluster at
 once and answers with the cluster's entry.

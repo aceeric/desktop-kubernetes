@@ -128,6 +128,10 @@ class TestHostsFile(unittest.TestCase):
                              "# BEGIN dtkhostsync a updated 2026-12-18T22:07:00Z\n10.0.0.2 a.io\n# END dtkhostsync a\n")
         self.assertRegex(d.utc_now(), r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 
+    def test_relative_kubeconfig_refused(self):
+        with self.assertRaisesRegex(ValueError, "absolute path"):
+            d.cluster_from_body("a", {"kubeconfig": "generated/a/kubeconfig/admin.kubeconfig"})
+
     def test_unterminated_block_is_kept(self):
         text = "127.0.0.1 localhost\n# BEGIN dtkhostsync x\n10.0.0.1 a.io\n10.0.0.2 mine.io\n"
         lines, blocks = d.parse_hosts(text)

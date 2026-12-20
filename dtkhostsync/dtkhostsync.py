@@ -453,6 +453,9 @@ def cluster_from_body(name, body):
     if not CLUSTER_NAME_RE.match(name):
         raise ValueError(f"invalid cluster name {name!r}")
     kubeconfig = body.get("kubeconfig")
+    if kubeconfig and not os.path.isabs(kubeconfig):
+        raise ValueError(f"'kubeconfig' must be an absolute path: the server doesn't run in "
+                         f"the caller's directory (got {kubeconfig!r})")
     if not kubeconfig or not os.path.isfile(kubeconfig):
         raise ValueError(f"'kubeconfig' must name a readable file (got {kubeconfig!r})")
     ip = body.get("ip")

@@ -34,7 +34,9 @@ if [[ $enabled == false || -z $url ]]; then
 fi
 
 name=$(basename $GENERATED)
-kubeconfig=$GENERATED/kubeconfig/admin.kubeconfig
+# absolute: dtk's $GENERATED is relative to the dtk directory, and the server
+# (e.g. the systemd service) runs elsewhere
+kubeconfig=$(realpath -m $GENERATED/kubeconfig/admin.kubeconfig)
 domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
 method=
 
