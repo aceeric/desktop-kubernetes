@@ -6,7 +6,8 @@
 #   if ! vars=$(xec addon-config $config <add-on> [<declaration>...]); then exit 1; fi
 #   eval "$vars"
 #
-# (eval "$(...)" alone would lose this script's exit status.)
+# (eval "$(...)" alone would lose this script's exit status.) A helper that
+# isn't an add-on passes "-" as the add-on: then only its declarations print.
 #
 # Every setting in the add-on's schema (config-schema/addons/<add-on>.schema.json)
 # is printed, without being declared: its value in config.yaml, else its
@@ -192,8 +193,10 @@ def main(argv):
         raise ConfigError(f"{config_file} isn't a YAML mapping")
 
     root_schema = load_json(os.path.join(SCHEMA_DIR, "config.schema.json"))
-    own_schema = addon_schema(addon)
-    own_entry = addon_entry(cfg, addon)
+    if addon == "-":                            # a helper: declarations only
+        own_schema, own_entry = {"properties": {}}, {}
+    else:
+        own_schema, own_entry = addon_schema(addon), addon_entry(cfg, addon)
 
     # declarations first: they may rename or re-default the add-on's own keys
     own_defaults, own_aliases, others = {}, {}, []

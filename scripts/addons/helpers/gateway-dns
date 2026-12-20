@@ -23,16 +23,21 @@ set -e
 config=$1
 service=$2
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
-ingress_domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config -\
+       .cluster.admin-kubeconfig\
+       .k8s.ingress-domain); then
+  exit 1
+fi
+eval "$vars"
 
-domain_re=${ingress_domain//./\\.}
+domain_re=$k8s_ingress_domain//./\\.}
 rewrite="rewrite stop {
   name regex ^(.+\\.)?$domain_re\\.\$ $service. answer auto
 }"
 
-kubectl --kubeconfig $admin_kubeconfig -n kube-system create configmap coredns-custom\
+kubectl --kubeconfig $cluster_admin_kubeconfig -n kube-system create configmap coredns-custom\
   --from-literal=dtk-gateway.override="$rewrite"\
-  --dry-run=client -o yaml | kubectl --kubeconfig $admin_kubeconfig apply -f -
+  --dry-run=client -o yaml | kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
 
-echo "in-cluster dns: $ingress_domain and *.$ingress_domain -> $service"
+echo "in-cluster dns: $k8s_ingress_domain and *.$k8s_ingress_domain -> $service"

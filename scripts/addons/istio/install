@@ -12,6 +12,14 @@ set -e
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# and the add-on's own: tls (none, 1way or mtls; config-schema checks it)
+if ! vars=$(xec addon-config $config istio\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=1.30.9
 CRDS_VER=1.7.0
 
@@ -25,23 +33,20 @@ for chart in base istiod; do
   xec download-obj --url=$url --dest=$DTKBASE/binaries/istio-$chart-$CHART_VER.tgz
 done
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
-
 # validate tls mode
 
-tls_mode=$(yq '(.addons[] | select(.name == "istio") | .tls) // "none"' $config)
-case "$tls_mode" in
+case "$tls" in
   none|1way|mtls)
     ;;
   *)
-    echo "istio: invalid tls '$tls_mode' in $config (expected none, 1way or mtls)" >&2;
+    echo "istio: invalid tls '$tls' in $config (expected none, 1way or mtls)" >&2;
     exit 1
     ;;
 esac
 
 # install CRDs
 
-if ! kubectl --kubeconfig $admin_kubeconfig api-resources | grep -q gateway.networking.k8s.io; then
+if ! kubectl --kubeconfig $cluster_admin_kubeconfig api-resources | grep -q gateway.networking.k8s.io; then
   echo "installing gateway api crds"
   for file in gateway.networking.k8s.io_backendtlspolicies\
               gateway.networking.k8s.io_gatewayclasses\
@@ -50,7 +55,7 @@ if ! kubectl --kubeconfig $admin_kubeconfig api-resources | grep -q gateway.netw
               gateway.networking.k8s.io_httproutes\
               gateway.networking.k8s.io_referencegrants; do
     curl -sL https://github.com/kubernetes-sigs/gateway-api/raw/refs/tags/v$CRDS_VER/config/crd/standard/$file.yaml |\
-      kubectl --kubeconfig $admin_kubeconfig apply -f -
+      kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
   done
 fi
 
@@ -59,33 +64,33 @@ fi
 helm upgrade --install istio-base $DTKBASE/binaries/istio-base-$CHART_VER.tgz\
   --namespace istio-system\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values-base.yaml\
   --wait
 
 helm upgrade --install istiod $DTKBASE/binaries/istio-istiod-$CHART_VER.tgz\
   --namespace istio-system\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values-istiod.yaml\
   --wait
 
 # Gateway
 
-kubectl --kubeconfig $admin_kubeconfig create namespace istio-ingress --dry-run=client -o yaml |\
-  kubectl --kubeconfig $admin_kubeconfig apply -f -
+kubectl --kubeconfig $cluster_admin_kubeconfig create namespace istio-ingress --dry-run=client -o yaml |\
+  kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
 
 # Certificates for the https listeners (and, for mtls, the client CA), shared
 # with the nginx-gateway-fabric add-on: scripts/addons/helpers/gateway-tls.
 
-xec gateway-tls $config istio istio-ingress $tls_mode
+xec gateway-tls $config istio istio-ingress $tls
 
-kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-class.yaml
-kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/gateway-$tls_mode.yaml
+kubectl --kubeconfig $cluster_admin_kubeconfig apply -f $script_dir/gateway-class.yaml
+kubectl --kubeconfig $cluster_admin_kubeconfig apply -f $script_dir/gateway-$tls.yaml
 
-echo "gateway istio-ingress/dtk-gateway: tls: $tls_mode"
+echo "gateway istio-ingress/dtk-gateway: tls: $tls"
 
 echo "waiting for gateway istio-ingress/dtk-gateway to be programmed"
-kubectl --kubeconfig $admin_kubeconfig\
+kubectl --kubeconfig $cluster_admin_kubeconfig\
   -n istio-ingress wait gateway/dtk-gateway\
   --for=condition=Programmed --timeout=300s
 

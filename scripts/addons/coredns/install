@@ -7,6 +7,13 @@
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config coredns\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=1.50.8
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -15,10 +22,9 @@ namespace=kube-system
 tgz=$DTKBASE/binaries/$(basename $url)
 xec download-obj --url=$url --dest=$tgz
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 helm upgrade --install coredns $tgz\
   --namespace $namespace\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --wait

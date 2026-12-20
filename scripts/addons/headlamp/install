@@ -11,6 +11,13 @@
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config headlamp\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=0.46.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,10 +36,9 @@ xec download-obj --url=$url --dest=$tgz
 sed -e "s|GWNAMESPACE|$gw_ns|g" -e "s|HTTP_ROUTE|$http_route|g" $script_dir/values-template.yaml >|\
   $script_dir/values.yaml
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 helm upgrade --install headlamp $tgz\
   --namespace headlamp\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --wait

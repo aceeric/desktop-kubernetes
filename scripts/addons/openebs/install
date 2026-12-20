@@ -5,11 +5,16 @@
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config openebs\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=4.6.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 
 url=https://openebs.github.io/dynamic-localpv-provisioner/localpv-provisioner-$CHART_VER.tgz
 tgz=$DTKBASE/binaries/$(basename $url)
@@ -18,6 +23,6 @@ xec download-obj --url=$url --dest=$tgz
 helm upgrade --install openebs $tgz\
   --namespace openebs\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --wait

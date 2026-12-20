@@ -5,6 +5,15 @@
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config cilium\
+       .cluster.admin-kubeconfig\
+       .virt\
+       '.vms[0].name'); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=1.20.5
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,22 +21,19 @@ url=https://helm.cilium.io/cilium-$CHART_VER.tgz
 tgz=$DTKBASE/binaries/$(basename $url)
 xec download-obj --url=$url --dest=$tgz
 
-controller_hostname=$(yq .vms[0].name $config)
-virt=$(yq .virt $config)
-controller_ip=$(xec $virt/get-vm-ip $controller_hostname)
+controller_ip=$(xec $virt/get-vm-ip $vms_0_name)
 sed "s|K8SSERVICEHOST|$controller_ip|g" $script_dir/values-template.yaml >| $script_dir/values.yaml
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 helm upgrade --install cilium $tgz\
   --namespace cilium\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --wait
 
 echo "waiting (indefinitely) for cilium daemonset"
 while true; do
-  if kubectl --kubeconfig $admin_kubeconfig -n cilium rollout status ds cilium; then
+  if kubectl --kubeconfig $cluster_admin_kubeconfig -n cilium rollout status ds cilium; then
     break
   fi
   sleep 10s

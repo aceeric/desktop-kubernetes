@@ -15,10 +15,16 @@ set -e
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config kube-term\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=1.1.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 
 # the Gateway's namespace; empty if no gateway add-on is enabled: no route
 gw_ns=$(xec gw-namespace $config)
@@ -35,7 +41,7 @@ sed -e "s|GWNAMESPACE|$gw_ns|g" -e "s|HTTP_ROUTE|$http_route|g" $script_dir/valu
 helm upgrade --install kube-term $DTKBASE/binaries/$tarball\
   --namespace kube-term\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --wait
 

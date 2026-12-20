@@ -16,7 +16,10 @@ case $addon in
   *) echo "gateway-exclusive: unknown add-on '$addon'" >&2; exit 1 ;;
 esac
 
-other_enabled=$(yq "(.addons[] | select(.name == \"$other\") | .enabled) // false" $config)
+if ! vars=$(xec addon-config $config - "other_enabled=$other:enabled"); then
+  exit 1
+fi
+eval "$vars"
 
 if [[ $other_enabled == true ]]; then
   echo "$addon: the $other add-on is enabled too in $config: enable only one gateway add-on" >&2

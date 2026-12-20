@@ -16,6 +16,15 @@
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config kube-prometheus-stack\
+       .cluster.admin-kubeconfig\
+       .k8s.containerized-cplane\
+       .k8s.ingress-domain); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=94.5.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,11 +33,8 @@ url=https://github.com/prometheus-community/helm-charts/releases/download/kube-p
 tgz=$DTKBASE/binaries/$(basename $url)
 xec download-obj --url=$url --dest=$tgz
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
-
-endpoint=$(kubectl --kubeconfig $admin_kubeconfig get node  -l node-role.kubernetes.io/controller\
+endpoint=$(kubectl --kubeconfig $cluster_admin_kubeconfig get node  -l node-role.kubernetes.io/controller\
   -o json | jq -r '.items[].status.addresses[] | select(.type=="InternalIP").address')
-containerized_cplane=$(yq .k8s.containerized-cplane $config)
 
 # Control plane components that don't run as pods (systemd services) are
 # scraped through EndpointSlices this script creates (below), rather than the
@@ -43,11 +49,11 @@ containerized_cplane=$(yq .k8s.containerized-cplane $config)
 # a systemd component, so Kubernetes adds an empty EndpointSlice beside ours.
 
 systemd_components=()
-[[ "$containerized_cplane" == *etcd* || "$containerized_cplane" == all ]] ||\
+[[ "$k8s_containerized_cplane" == *etcd* || "$k8s_containerized_cplane" == all ]] ||\
   systemd_components+=(kube-etcd)
-[[ "$containerized_cplane" == *kube-scheduler* || "$containerized_cplane" == all ]] ||\
+[[ "$k8s_containerized_cplane" == *kube-scheduler* || "$k8s_containerized_cplane" == all ]] ||\
   systemd_components+=(kube-scheduler)
-[[ "$containerized_cplane" == *kube-controller-manager* || "$containerized_cplane" == all ]] ||\
+[[ "$k8s_containerized_cplane" == *kube-controller-manager* || "$k8s_containerized_cplane" == all ]] ||\
   systemd_components+=(kube-controller-manager)
 
 # Routes for Grafana and Prometheus on the Gateway of the gateway add-on
@@ -55,12 +61,11 @@ systemd_components=()
 # routes.yaml, filled in; routes-empty.yaml with no gateway add-on.
 
 gw_ns=$(xec gw-namespace $config)
-ingress_domain=$(yq '.k8s.ingress-domain // "dtk.io"' $config)
 
 if [[ -n "$gw_ns" ]]; then
   route_values=$script_dir/routes.yaml
   sed -e "s|GW_NAMESPACE|$gw_ns|g"\
-      -e "s|INGRESS_DOMAIN|$ingress_domain|g"\
+      -e "s|INGRESS_DOMAIN|$k8s_ingress_domain|g"\
       $script_dir/routes-template.yaml >| $route_values
 else
   route_values=$script_dir/routes-empty.yaml
@@ -69,7 +74,7 @@ fi
 helm upgrade --install kube-prometheus $tgz\
   --namespace kube-prometheus\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --values $route_values\
   --wait
@@ -79,11 +84,11 @@ helm upgrade --install kube-prometheus $tgz\
 # on the ports of the chart's Service (found by its jobLabel), named the same
 # so the ServiceMonitor's port matches.
 
-kubectl --kubeconfig $admin_kubeconfig -n kube-system delete endpointslice\
+kubectl --kubeconfig $cluster_admin_kubeconfig -n kube-system delete endpointslice\
   -l endpointslice.kubernetes.io/managed-by=desktop-kubernetes --ignore-not-found
 
 for component in "${systemd_components[@]}"; do
-  kubectl --kubeconfig $admin_kubeconfig -n kube-system get service\
+  kubectl --kubeconfig $cluster_admin_kubeconfig -n kube-system get service\
     -l jobLabel=$component,release=kube-prometheus -o json |\
     jq --arg ips "$endpoint" '
       .items[0] as $svc |
@@ -103,5 +108,5 @@ for component in "${systemd_components[@]}"; do
         endpoints: [$ips | split("\n")[] | select(. != "") |
           {addresses: [.], conditions: {ready: true}}]
       }' |\
-    kubectl --kubeconfig $admin_kubeconfig apply -f -
+    kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
 done

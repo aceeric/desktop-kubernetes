@@ -17,13 +17,14 @@
 
 config=$1
 
-enabled() {
-  [[ $(yq "(.addons[] | select(.name == \"$1\") | .enabled) // false" $config) == true ]]
-}
+if ! vars=$(xec addon-config $config - istio:enabled nginx-gateway-fabric:enabled); then
+  exit 1
+fi
+eval "$vars"
 
-if enabled istio; then
+if [[ $istio_enabled == true ]]; then
   echo istio-ingress
-elif enabled nginx-gateway-fabric; then
+elif [[ $nginx_gateway_fabric_enabled == true ]]; then
   echo nginx-gateway
 else
   echo ""

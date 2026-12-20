@@ -5,6 +5,14 @@
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# and the add-on's own: ssl_passthrough
+if ! vars=$(xec addon-config $config ingress-nginx\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=4.14.1
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -13,7 +21,6 @@ tgz=$DTKBASE/binaries/$(basename $url)
 xec download-obj --url=$url --dest=$tgz
 
 echo --- >| $script_dir/extra-values.yaml
-ssl_passthrough=$(yq '.addons[] | select(.name == "ingress-nginx").ssl-passthrough' $config)
 
 if [[ $ssl_passthrough == "true" ]]; then
   cat <<EOF >> $script_dir/extra-values.yaml
@@ -23,11 +30,10 @@ controller:
 EOF
 fi
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 helm upgrade --install ingress-nginx $tgz\
   --namespace ingress-nginx\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --values $script_dir/extra-values.yaml\
   --wait

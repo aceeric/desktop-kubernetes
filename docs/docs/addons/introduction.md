@@ -72,6 +72,11 @@ replaces that key's variable. Booleans come out as `true` and `false`, values
 are shell quoted, and a key that isn't in the schema is an error. Use the two
 steps shown: `eval "$(...)"` would lose the error.
 
+Every add-on reads its settings this way. The shared helpers in
+`scripts/addons/helpers`, which aren't add-ons, pass `-` as the add-on and get
+only what they list (e.g. `gw-namespace` lists `istio:enabled` and
+`nginx-gateway-fabric:enabled`).
+
 A new setting goes in the add-on's schema first: `dtk` checks `config.yaml`
 against the schemas when it starts (see Configuration).
 

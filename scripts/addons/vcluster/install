@@ -8,17 +8,22 @@ exit 1
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config vcluster\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=0.36.1
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 
 url=https://charts.loft.sh/charts/vcluster-$CHART_VER.tgz
 tgz=$DTKBASE/binaries/$(basename $url)
 xec download-obj --url=$url --dest=$tgz
 
-node_ips=$(kubectl --kubeconfig $admin_kubeconfig get nodes\
+node_ips=$(kubectl --kubeconfig $cluster_admin_kubeconfig get nodes\
   -o jsonpath={.items[*].status.addresses[?\(@.type==\"InternalIP\"\)].address}\
   | sed 's/ /,/g')
 
@@ -33,10 +38,10 @@ EOF
 helm upgrade --install vcluster $tgz\
   --namespace vcluster\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --wait
 
 # TODO ingress: false
-#kubectl --kubeconfig $admin_kubeconfig -n vcluster apply -f $script_dir/ingress.yaml
-kubectl --kubeconfig $admin_kubeconfig -n vcluster apply -f $script_dir/nodeport-svc.yaml
+#kubectl --kubeconfig $cluster_admin_kubeconfig -n vcluster apply -f $script_dir/ingress.yaml
+kubectl --kubeconfig $cluster_admin_kubeconfig -n vcluster apply -f $script_dir/nodeport-svc.yaml

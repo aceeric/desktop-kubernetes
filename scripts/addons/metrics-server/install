@@ -5,9 +5,14 @@
 
 config=$1
 
-CHART_VER=3.14.0
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config metrics-server\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
+CHART_VER=3.14.0
 
 url=https://github.com/kubernetes-sigs/metrics-server/releases/download/metrics-server-helm-chart-$CHART_VER/metrics-server-$CHART_VER.tgz
 tgz=$DTKBASE/binaries/$(basename $url)
@@ -16,5 +21,5 @@ xec download-obj --url=$url --dest=$tgz
 helm upgrade --install metrics-server $tgz\
   --namespace metrics-server\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --wait

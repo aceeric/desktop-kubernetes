@@ -22,6 +22,13 @@ set -e
 
 config=$1
 
+# Settings from config.yaml (scripts/addons/helpers/addon-config)
+if ! vars=$(xec addon-config $config cert-manager\
+       .cluster.admin-kubeconfig); then
+  exit 1
+fi
+eval "$vars"
+
 CHART_VER=v1.21.3
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -29,11 +36,10 @@ url=https://charts.jetstack.io/charts/cert-manager-$CHART_VER.tgz
 tgz=$DTKBASE/binaries/$(basename $url)
 xec download-obj --url=$url --dest=$tgz
 
-admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 helm upgrade --install cert-manager $tgz\
   --namespace cert-manager\
   --create-namespace\
-  --kubeconfig $admin_kubeconfig\
+  --kubeconfig $cluster_admin_kubeconfig\
   --values $script_dir/values.yaml\
   --wait
 
@@ -48,20 +54,20 @@ fi
 # into dtk-root-secret. Remove that Certificate, or cert-manager would keep
 # replacing the CA below with its own.
 
-kubectl --kubeconfig $admin_kubeconfig -n cert-manager delete certificate dtk-selfsigned-ca --ignore-not-found
-kubectl --kubeconfig $admin_kubeconfig delete clusterissuer dtk-selfsigned-issuer --ignore-not-found
+kubectl --kubeconfig $cluster_admin_kubeconfig -n cert-manager delete certificate dtk-selfsigned-ca --ignore-not-found
+kubectl --kubeconfig $cluster_admin_kubeconfig delete clusterissuer dtk-selfsigned-issuer --ignore-not-found
 
 # create secret with CA cert and key to back the cluster issuer
-kubectl --kubeconfig $admin_kubeconfig -n cert-manager create secret tls dtk-root-secret\
+kubectl --kubeconfig $cluster_admin_kubeconfig -n cert-manager create secret tls dtk-root-secret\
   --cert=$ca_dir/ca.crt --key=$ca_dir/ca.key --dry-run=client -o yaml |\
-  kubectl --kubeconfig $admin_kubeconfig apply -f -
+  kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
 
 # immediately after the Helm install, cert-manager's webhook can briefly reject
 # new objects until its CA has been injected, hence the retries.
-xec retry 30 2 kubectl --kubeconfig $admin_kubeconfig apply -f $script_dir/ca-cluster-issuer.yaml
-kubectl --kubeconfig $admin_kubeconfig wait clusterissuer/dtk-ca-issuer --for=condition=Ready --timeout=120s
+xec retry 30 2 kubectl --kubeconfig $cluster_admin_kubeconfig apply -f $script_dir/ca-cluster-issuer.yaml
+kubectl --kubeconfig $cluster_admin_kubeconfig wait clusterissuer/dtk-ca-issuer --for=condition=Ready --timeout=120s
 
 # create ConfigMap kube-public/dtk-ca with the CA cert
-kubectl --kubeconfig $admin_kubeconfig -n kube-public create configmap dtk-ca\
+kubectl --kubeconfig $cluster_admin_kubeconfig -n kube-public create configmap dtk-ca\
   --from-file=ca.crt=$ca_dir/ca.crt --dry-run=client -o yaml |\
-  kubectl --kubeconfig $admin_kubeconfig apply -f -
+  kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
