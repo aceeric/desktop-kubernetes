@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "addons/nginx-gateway-fabric.schema.json",
+  "title": "add-on nginx-gateway-fabric",
+  "description": "NGINX Gateway Fabric, with Gateway dtk-gateway in nginx-gateway.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The add-on."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Install the add-on.",
+      "default": false
+    },
+    "comment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A note; ignored."
+    },
+    "tls": {
+      "type": "string",
+      "description": "The Gateway's TLS: none, 1way or mtls.",
+      "default": "none",
+      "enum": [
+        "none",
+        "1way",
+        "mtls"
+      ]
+    }
+  }
+}

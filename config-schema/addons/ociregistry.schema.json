@@ -1,0 +1,75 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "addons/ociregistry.schema.json",
+  "title": "add-on ociregistry",
+  "description": "Ociregistry, a pull-through registry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The add-on."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Install the add-on.",
+      "default": false
+    },
+    "comment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A note; ignored."
+    },
+    "image-path": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "An image tarball to import on each VM (relative: to the dtk directory). With containerd-mirror-enabled.",
+      "default": ""
+    },
+    "containerd-mirror-enabled": {
+      "type": "boolean",
+      "description": "Make containerd on each VM mirror through the registry's NodePort.",
+      "default": false
+    },
+    "persistence": {
+      "type": "object",
+      "description": "The registry's cache storage.",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Keep the cache on a PersistentVolume.",
+          "default": false
+        },
+        "sclass": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The PersistentVolumeClaim's storage class.",
+          "default": ""
+        },
+        "storage": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The PersistentVolumeClaim's size.",
+          "default": ""
+        }
+      }
+    },
+    "http-route": {
+      "type": "boolean",
+      "description": "Create the HTTPRoute (ociregistry.<ingress domain>) on the enabled gateway add-on's Gateway.",
+      "default": true
+    }
+  }
+}

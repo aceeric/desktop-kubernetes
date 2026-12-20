@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+#
+# Prints an add-on's config.yaml settings as bash variable assignments, in one
+# call. Usage, in an add-on's install script:
+#
+#   if ! vars=$(xec addon-config $config <add-on> [<declaration>...]); then exit 1; fi
+#   eval "$vars"
+#
+# (eval "$(...)" alone would lose this script's exit status.)
+#
+# Every setting in the add-on's schema (config-schema/addons/<add-on>.schema.json)
+# is printed, without being declared: its value in config.yaml, else its
+# schema default, else empty. Variable names are the key's path, "." and "-"
+# becoming "_": persistence.enabled -> persistence_enabled. Settings from
+# elsewhere in the file are declared:
+#
+#   .path.to.key            the config root           path_to_key
+#   other:key               another add-on's entry    other_key
+#   .list[0].key            one list element          list_0_key
+#   .list[].key             every list element        list_key=(...)  (a bash array)
+#
+# and any declaration, including one of the add-on's own keys, can add:
+#
+#   ...=value               a default: used when config.yaml doesn't set the
+#                           key, instead of the schema's default
+#   name=.path...           an alias: the variable is "name" (for where the
+#   name=addon:key          derived name reads badly, e.g.
+#                           vm_names=.vms[].name). An alias for one of the
+#                           add-on's own keys (name=<add-on>:key) replaces
+#                           that key's variable.
+#
+# Every key must be in the schema, so a misspelled declaration is an error.
+# Booleans print as true and false; every value is shell quoted. config.yaml
+# itself isn't validated here: dtk does that when it starts
+# (scripts/helpers/validate-config). Errors go to stderr, with exit status 1.
+#
+# Example (config.yaml sets ociregistry's persistence.enabled: true):
+#
+#   addon-config config.yaml ociregistry .cluster.admin-kubeconfig 'vm_names=.vms[].name'
+#
+# prints, among the add-on's other settings:
+#
+#   cluster_admin_kubeconfig=/home/me/dtk/generated/default/kubeconfig/admin.kubeconfig
+#   vm_names=(vm1 vm2 vm3)
+#   persistence_enabled=true
+#
+
+import json
+import os
+import re
+import shlex
+import sys
+
+import yaml
+
+SCHEMA_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "..", "config-schema")
+NOT_PRINTED = {"name", "comment"}
+IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+SEGMENT = re.compile(r"^([A-Za-z0-9_-]+)(?:\[(\d*)\])?$")
+ADDON_REF = re.compile(r"^([a-z0-9][a-z0-9-]*):(.+)$")
+MISSING = object()
+
+
+class ConfigError(Exception):
+    pass
+
+
+def load_json(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def addon_schema(name):
+    path = os.path.join(SCHEMA_DIR, "addons", f"{name}.schema.json")
+    if not os.path.isfile(path):
+        raise ConfigError(f"unknown add-on {name!r} (no config-schema/addons/{name}.schema.json)")
+    return load_json(path)
+
+
+def parse_path(path):
+    """'a.b[0].c' -> [('a', None), ('b', 0), ('c', None)]; '[]' -> index ''."""
+    out = []
+    for part in path.split("."):
+        m = SEGMENT.match(part)
+        if not m:
+            raise ConfigError(f"invalid key path {path!r}")
+        index = m.group(2)
+        out.append((m.group(1), None if index is None else (int(index) if index else "")))
+    if sum(1 for _, i in out if i == "") > 1:
+        raise ConfigError(f"only one [] allowed in {path!r}")
+    return out
+
+
+def var_name(segments):
+    name = "_".join(k + ("" if i is None or i == "" else f"_{i}") for k, i in segments)
+    return name.replace("-", "_")
+
+
+def schema_node(schema, segments, where):
+    """The schema of the value at segments; an error if the schema hasn't it."""
+    node = schema
+    for key, index in segments:
+        props = node.get("properties") or {}
+        if key not in props:
+            raise ConfigError(f"{where}: no such setting in the schema")
+        node = props[key]
+        if index is not None:
+            if "items" not in node:
+                raise ConfigError(f"{where}: {key} isn't a list in the schema")
+            node = node["items"]
+    if node.get("type") == "object" or "properties" in node:
+        raise ConfigError(f"{where} is a mapping: declare the keys under it")
+    return node
+
+
+def resolve(node, segments):
+    """The value at segments, MISSING if absent; a list for a [] segment."""
+    for n, (key, index) in enumerate(segments):
+        if not isinstance(node, dict) or node.get(key) is None:
+            return MISSING
+        node = node[key]
+        if index is None:
+            continue
+        if not isinstance(node, list):
+            return MISSING
+        if index == "":
+            rest = segments[n + 1:]
+            values = [resolve(item, rest) if rest else item for item in node]
+            return [v for v in values if v is not MISSING]
+        if index >= len(node):
+            return MISSING
+        node = node[index]
+    return node
+
+
+def text(value):
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return "" if value is None else str(value)
+
+
+def addon_entry(cfg, name):
+    for entry in cfg.get("addons") or []:
+        if isinstance(entry, dict) and entry.get("name") == name:
+            return entry
+    return {}
+
+
+def leaf_paths(schema, prefix=""):
+    """The dotted paths of a schema's settings (objects are recursed into)."""
+    for key, node in (schema.get("properties") or {}).items():
+        path = f"{prefix}{key}"
+        if node.get("type") == "object" or "properties" in node:
+            yield from leaf_paths(node, path + ".")
+        else:
+            yield path
+
+
+class Output:
+    def __init__(self):
+        self.lines = {}
+
+    def add(self, name, segments, config, schema, where, default=None):
+        """One variable: config's value, else default, else the schema's."""
+        if not IDENTIFIER.match(name):
+            raise ConfigError(f"{where} makes an invalid variable name {name!r}")
+        if name in self.lines:
+            raise ConfigError(f"variable {name} declared twice")
+        node = schema_node(schema, segments, where)
+        value = resolve(config, segments)
+        if any(i == "" for _, i in segments):
+            items = [text(v) for v in (value if isinstance(value, list) else [])]
+            if not items and default:
+                items = default.split()
+            self.lines[name] = f"{name}=(" + " ".join(shlex.quote(v) for v in items) + ")"
+        else:
+            if value is MISSING:
+                value = default if default is not None else node.get("default")
+            self.lines[name] = f"{name}={shlex.quote(text(value))}"
+
+
+def main(argv):
+    if len(argv) < 3:
+        raise ConfigError("usage: addon-config <config.yaml> <add-on> [<declaration>...]")
+    config_file, addon, declarations = argv[1], argv[2], argv[3:]
+    try:
+        with open(config_file) as f:
+            cfg = yaml.safe_load(f) or {}
+    except (OSError, yaml.YAMLError) as e:
+        raise ConfigError(f"can't read {config_file}: {e}")
+    if not isinstance(cfg, dict):
+        raise ConfigError(f"{config_file} isn't a YAML mapping")
+
+    root_schema = load_json(os.path.join(SCHEMA_DIR, "config.schema.json"))
+    own_schema = addon_schema(addon)
+    own_entry = addon_entry(cfg, addon)
+
+    # declarations first: they may rename or re-default the add-on's own keys
+    own_defaults, own_aliases, others = {}, {}, []
+    for decl in declarations:
+        alias = None
+        head, eq, rest = decl.partition("=")
+        if eq and IDENTIFIER.match(head) and (rest.startswith(".") or ADDON_REF.match(rest.partition("=")[0])):
+            alias, decl = head, rest
+        spec, has_default, default = decl.partition("=")
+        default = default if has_default else None
+
+        if spec.startswith("."):
+            segments = parse_path(spec[1:])
+            others.append((alias or var_name(segments), segments, cfg, root_schema, spec, default))
+            continue
+        m = ADDON_REF.match(spec)
+        if m and m.group(1) != addon:
+            other, path = m.groups()
+            segments = parse_path(path)
+            others.append((alias or other.replace("-", "_") + "_" + var_name(segments), segments,
+                           addon_entry(cfg, other), addon_schema(other), spec, default))
+            continue
+        path = m.group(2) if m else spec           # the add-on's own key
+        schema_node(own_schema, parse_path(path), f"{addon}:{path}")
+        if alias:
+            own_aliases[path] = alias
+        if default is not None:
+            own_defaults[path] = default
+
+    out = Output()
+    for path in leaf_paths(own_schema):
+        if path in NOT_PRINTED:
+            continue
+        segments = parse_path(path)
+        out.add(own_aliases.get(path) or var_name(segments), segments, own_entry, own_schema,
+                f"{addon}:{path}", own_defaults.get(path))
+    for args in others:
+        out.add(*args)
+
+    print("\n".join(out.lines.values()))
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv)
+    except ConfigError as e:
+        print(f"addon-config: error: {e}", file=sys.stderr)
+        sys.exit(1)

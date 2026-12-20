@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "addons/nfs-provisioner.schema.json",
+  "title": "add-on nfs-provisioner",
+  "description": "NFS subdir external provisioner.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The add-on."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Install the add-on.",
+      "default": false
+    },
+    "comment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A note; ignored."
+    }
+  }
+}

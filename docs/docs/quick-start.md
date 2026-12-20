@@ -27,6 +27,7 @@ The tools / components checked by the script are:
 | `curl` | Download binaries. | - | - |
 | `helm` | Install Add-Ons (e.g.: CoreDNS.) | - | - |
 | `yq` | Parse the configuration yaml file. | - | - |
+| Python 3, with `PyYAML` and `jsonschema` | Validate and parse the configuration yaml file (e.g. `apt install python3-yaml python3-jsonschema`). | - | - |
 | `virt-install` | Provision KVM VMs. | - | Yes |
 | `virsh` |  Provision KVM VMs. | - | Yes |
 

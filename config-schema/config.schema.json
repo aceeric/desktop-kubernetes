@@ -1,0 +1,258 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "config.schema.json",
+  "title": "desktop-kubernetes config.yaml",
+  "description": "The cluster configuration. Each add-on's entry in addons is checked against config-schema/addons/<name>.schema.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "virt",
+    "vms"
+  ],
+  "properties": {
+    "virt": {
+      "type": "string",
+      "description": "The virtualization: kvm or virtualbox.",
+      "enum": [
+        "kvm",
+        "virtualbox"
+      ]
+    },
+    "addons": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "The add-ons, installed in this order. Each entry: name, enabled, and the add-on's settings (config-schema/addons).",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The add-on: a directory in scripts/addons."
+          }
+        }
+      }
+    },
+    "k8s": {
+      "type": "object",
+      "description": "Kubernetes settings.",
+      "additionalProperties": false,
+      "properties": {
+        "containerized-cplane": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Control plane components to run as static pods: all, or a comma-separated list of etcd, kube-apiserver, kube-proxy, kube-scheduler, kube-controller-manager. Empty: systemd units."
+        },
+        "cluster-cidr": {
+          "type": "string",
+          "description": "The Pod CIDR range."
+        },
+        "cluster-dns": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Not yet implemented."
+        },
+        "cluster-name": {
+          "type": "string",
+          "description": "The cluster's name: its directory under generated/."
+        },
+        "ingress-domain": {
+          "type": "string",
+          "description": "The cluster's ingress host name and domain.",
+          "default": "dtk.io"
+        },
+        "kube-proxy": {
+          "type": "boolean",
+          "description": "Run kube-proxy (needed without a CNI add-on).",
+          "default": false
+        },
+        "containerd-mirror": {
+          "type": "object",
+          "description": "containerd registry mirroring.",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Configure containerd to mirror.",
+              "default": false
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The registry to mirror (_default: all)."
+            },
+            "config": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The hosts.toml content."
+            }
+          }
+        }
+      }
+    },
+    "kvm": {
+      "type": "object",
+      "description": "KVM settings.",
+      "additionalProperties": false,
+      "properties": {
+        "network": {
+          "type": "string",
+          "description": "The libvirt network."
+        },
+        "kickstart": {
+          "type": "string",
+          "description": "The kickstart file."
+        },
+        "os-variant": {
+          "type": "string",
+          "description": "The virt-install OS variant."
+        }
+      }
+    },
+    "vbox": {
+      "type": "object",
+      "description": "VirtualBox settings.",
+      "additionalProperties": false,
+      "properties": {
+        "host-network-interface": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The bridged host interface."
+        },
+        "host-only-network": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The host-only network's first three octets."
+        },
+        "kickstart": {
+          "type": "string",
+          "description": "The kickstart file."
+        },
+        "vboxdir": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The VirtualBox VM directory."
+        }
+      }
+    },
+    "vm": {
+      "type": "object",
+      "description": "VM template settings.",
+      "additionalProperties": false,
+      "properties": {
+        "linux": {
+          "type": "string",
+          "description": "The guest Linux."
+        },
+        "create-template": {
+          "type": "boolean",
+          "description": "Create the template VM."
+        },
+        "template-vmname": {
+          "type": "string",
+          "description": "The template VM's name."
+        }
+      }
+    },
+    "dtkhostsync": {
+      "type": "object",
+      "description": "dtkhostsync (desktop /etc/hosts sync).",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Publish the cluster's host names through dtkhostsync.",
+          "default": false
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The dtkhostsync server."
+        }
+      }
+    },
+    "vms": {
+      "type": "array",
+      "description": "The VMs; the first is the controller.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "A VM.",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The VM's (and node's) name."
+          },
+          "cpu": {
+            "type": "integer",
+            "description": "CPUs."
+          },
+          "mem": {
+            "type": "integer",
+            "description": "Memory, MiB."
+          },
+          "ip": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The last octet of the VM's IP address."
+          },
+          "disk": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Disk size, GiB (empty: the template's)."
+          },
+          "pod-cidr": {
+            "type": "string",
+            "description": "The node's Pod CIDR."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "cluster": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Written by dtk while it runs (leave empty).",
+      "additionalProperties": false,
+      "properties": {
+        "admin-kubeconfig": {
+          "type": "string",
+          "description": "The cluster's admin kubeconfig."
+        },
+        "priv-key": {
+          "type": "string",
+          "description": "The SSH private key for the VMs."
+        }
+      }
+    }
+  }
+}

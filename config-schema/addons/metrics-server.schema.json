@@ -1,0 +1,29 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "addons/metrics-server.schema.json",
+  "title": "add-on metrics-server",
+  "description": "metrics-server.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The add-on."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Install the add-on.",
+      "default": false
+    },
+    "comment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A note; ignored."
+    }
+  }
+}

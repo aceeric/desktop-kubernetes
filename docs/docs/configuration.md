@@ -12,6 +12,15 @@ The project includes a `config.yaml` file in the repo root that specifies the cl
 | `vms` | A list of VMs to create for the cluster, and their characteristics. |
 | `cluster` | Populated by _Desktop Kubernetes_ when a new cluster is provisioned. |
 
+`config-schema` holds the file's JSON Schema: `config.schema.json` for the
+file, and one schema per add-on in `config-schema/addons` (`<add-on>.schema.json`)
+for its entry in `addons`, with each setting's type, default and description.
+`dtk` checks the file against them before it does anything else, so a misspelled
+key, a value of the wrong type or an add-on without a schema stops it with a
+message naming the key. A new setting, or a new add-on, needs its schema entry.
+The check uses Python's `jsonschema` package (e.g.
+`apt install python3-jsonschema`).
+
 There is one top-level key with no subkeys: `virt`. This key determines whether KVM or VirtualBox will be used to provision and manage the VMs. The options are `virtualbox` and `kvm`. The default value is `kvm`. The reason is that KVM is significantly faster (and simpler) to provision VMs than VirtualBox.
 
 ## The `addons` Section

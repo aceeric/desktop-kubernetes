@@ -1,0 +1,34 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "addons/ingress-nginx.schema.json",
+  "title": "add-on ingress-nginx",
+  "description": "Ingress NGINX Controller (deprecated).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "The add-on."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "Install the add-on.",
+      "default": false
+    },
+    "comment": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A note; ignored."
+    },
+    "ssl-passthrough": {
+      "type": "boolean",
+      "description": "Enable SSL passthrough.",
+      "default": false
+    }
+  }
+}

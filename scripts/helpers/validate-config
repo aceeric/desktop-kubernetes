@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+#
+# Validates a config.yaml against config-schema: the file against
+# config.schema.json, and each add-on's entry in addons against
+# config-schema/addons/<name>.schema.json. An add-on without a schema, a
+# misspelled key or a value of the wrong type is an error. Usage:
+#
+#   validate-config <config.yaml>
+#
+# Prints the errors to stderr and exits 1, or exits 0 silently. dtk runs it
+# first thing, so a bad config.yaml stops dtk before anything changes. Needs
+# Python's jsonschema package (e.g. apt install python3-jsonschema).
+#
+
+import json
+import os
+import sys
+
+import yaml
+
+try:
+    import jsonschema
+except ImportError:
+    print("error: validate-config needs Python's jsonschema package "
+          "(e.g. apt install python3-jsonschema, or pip install jsonschema)", file=sys.stderr)
+    sys.exit(1)
+
+SCHEMA_DIR = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", "config-schema")
+
+
+def load_schema(path):
+    with open(path) as f:
+        return json.load(f)
+
+
+def where(prefix, error):
+    path = "".join(f"[{p}]" if isinstance(p, int) else f".{p}" for p in error.absolute_path)
+    return f"{prefix}{path}" if path or prefix else "(top level)"
+
+
+def errors_of(schema, value, prefix):
+    validator = jsonschema.Draft7Validator(schema)
+    return [f"{where(prefix, e).lstrip('.')}: {e.message}"
+            for e in sorted(validator.iter_errors(value), key=lambda e: list(e.absolute_path))]
+
+
+def main(config_file):
+    try:
+        with open(config_file) as f:
+            cfg = yaml.safe_load(f)
+    except (OSError, yaml.YAMLError) as e:
+        return [f"can't read {config_file}: {e}"]
+
+    errors = errors_of(load_schema(os.path.join(SCHEMA_DIR, "config.schema.json")), cfg, "")
+    if not isinstance(cfg, dict) or not isinstance(cfg.get("addons") or [], list):
+        return errors
+
+    seen = set()
+    for i, entry in enumerate(cfg.get("addons") or []):
+        if not isinstance(entry, dict):
+            continue
+        name = entry.get("name")
+        prefix = f"addons[{i}] ({name})"
+        if name in seen:
+            errors.append(f"{prefix}: listed twice")
+        seen.add(name)
+        path = os.path.join(SCHEMA_DIR, "addons", f"{name}.schema.json")
+        if not os.path.isfile(path):
+            errors.append(f"{prefix}: unknown add-on (no config-schema/addons/{name}.schema.json)")
+            continue
+        errors += errors_of(load_schema(path), entry, prefix)
+    return errors
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("usage: validate-config <config.yaml>", file=sys.stderr)
+        sys.exit(1)
+    problems = main(sys.argv[1])
+    if problems:
+        print(f"error: {sys.argv[1]} doesn't match config-schema:", file=sys.stderr)
+        for p in problems:
+            print(f"  {p}", file=sys.stderr)
+        sys.exit(1)

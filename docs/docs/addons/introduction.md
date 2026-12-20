@@ -37,6 +37,44 @@ how to find the `install` script.
 See the [Components and Versions] section for a list of the Add-Ons and
 versions.
 
+### Reading config.yaml
+
+An `install` script reads its settings in one call to
+`scripts/addons/helpers/addon-config`, which prints them as bash assignments.
+Every setting in the add-on's schema (`config-schema/addons/<add-on>.schema.json`)
+is printed without being asked for: its value in `config.yaml`, else its schema
+default. Settings from elsewhere in the file are listed in the call (e.g.
+`ociregistry`):
+
+```shell
+if ! vars=$(xec addon-config $config ociregistry\
+       .cluster.admin-kubeconfig\
+       'vm_names=.vms[].name'\
+       .k8s.ingress-domain); then
+  exit 1
+fi
+eval "$vars"
+```
+
+| Setting | Reads | Variable |
+|---------|-------|----------|
+| (every key in the add-on's schema, e.g. `persistence.enabled`) | the add-on's own entry in `addons:` | `persistence_enabled` |
+| `.k8s.ingress-domain` | the config root | `k8s_ingress_domain` |
+| `istio:tls` | another add-on's entry | `istio_tls` |
+| `.vms[0].name` | one list element | `vms_0_name` |
+| `'vm_names=.vms[].name'` | every list element, with an alias | the array `vm_names` |
+
+Keys become variable name segments, with `.` and `-` becoming `_`. Any setting
+can add `=value`, a default that replaces the schema's (`config.yaml` still
+wins). An alias (`name=.path`, `name=addon:key`) is for where the derived name
+would read badly; for one of the add-on's own keys (`name=ociregistry:key`) it
+replaces that key's variable. Booleans come out as `true` and `false`, values
+are shell quoted, and a key that isn't in the schema is an error. Use the two
+steps shown: `eval "$(...)"` would lose the error.
+
+A new setting goes in the add-on's schema first: `dtk` checks `config.yaml`
+against the schemas when it starts (see Configuration).
+
 ## Yaml
 
 All Add-Ons support the following:
