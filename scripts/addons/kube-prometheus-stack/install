@@ -15,46 +15,65 @@ xec download-obj --url=$url --dest=$tgz
 
 admin_kubeconfig=$(yq .cluster.admin-kubeconfig $config)
 
-etcd_arg=""
-scheduler_arg=""
-ctrllrmgr_arg=""
-
 endpoint=$(kubectl --kubeconfig $admin_kubeconfig get node  -l node-role.kubernetes.io/controller\
   -o json | jq -r '.items[].status.addresses[] | select(.type=="InternalIP").address')
 containerized_cplane=$(yq .k8s.containerized-cplane $config)
 
-# if k8s components are not running as pods then it requires additional helm values
+# Control plane components that don't run as pods (systemd services) are
+# scraped through EndpointSlices this script creates (below), rather than the
+# v1 Endpoints the chart creates from kube*.endpoints values: v1 Endpoints is
+# deprecated since Kubernetes 1.33 and the API server warns on every apply.
+# That needs Prometheus to discover targets from EndpointSlices
+# (serviceDiscoveryRole), which then also applies to every ServiceMonitor, and
+# the operator to publish the kubelets as EndpointSlices too (values.yaml).
+#
+# The chart's Service for each component is still created; with no
+# kube*.endpoints value it also gets a pod selector, which matches nothing for
+# a systemd component, so Kubernetes adds an empty EndpointSlice beside ours.
 
-echo --- >| $script_dir/extra-values.yaml
-
-if [[ "$containerized_cplane" != *etcd* && "$containerized_cplane" != all ]]; then
-  cat <<EOF >>$script_dir/extra-values.yaml
-kubeEtcd:
-  endpoints:
-    - $endpoint
-EOF
-fi
-
-if [[ "$containerized_cplane" != *kube-scheduler* && "$containerized_cplane" != all ]]; then
-  cat <<EOF >>$script_dir/extra-values.yaml
-kubeScheduler:
-  endpoints:
-    - $endpoint
-EOF
-fi
-
-if [[ "$containerized_cplane" != *kube-controller-manager* && "$containerized_cplane" != all ]]; then
-  cat <<EOF >>$script_dir/extra-values.yaml
-kubeControllerManager:
-  endpoints:
-    - $endpoint
-EOF
-fi
+systemd_components=()
+[[ "$containerized_cplane" == *etcd* || "$containerized_cplane" == all ]] ||\
+  systemd_components+=(kube-etcd)
+[[ "$containerized_cplane" == *kube-scheduler* || "$containerized_cplane" == all ]] ||\
+  systemd_components+=(kube-scheduler)
+[[ "$containerized_cplane" == *kube-controller-manager* || "$containerized_cplane" == all ]] ||\
+  systemd_components+=(kube-controller-manager)
 
 helm upgrade --install kube-prometheus $tgz\
   --namespace kube-prometheus\
   --create-namespace\
   --kubeconfig $admin_kubeconfig\
   --values $script_dir/values.yaml\
-  --values $script_dir/extra-values.yaml\
   --wait
+
+# Replace the EndpointSlices this script made before (the set of systemd
+# components can change) with one per systemd component: the controller's IP,
+# on the ports of the chart's Service (found by its jobLabel), named the same
+# so the ServiceMonitor's port matches.
+
+kubectl --kubeconfig $admin_kubeconfig -n kube-system delete endpointslice\
+  -l endpointslice.kubernetes.io/managed-by=desktop-kubernetes --ignore-not-found
+
+for component in "${systemd_components[@]}"; do
+  kubectl --kubeconfig $admin_kubeconfig -n kube-system get service\
+    -l jobLabel=$component,release=kube-prometheus -o json |\
+    jq --arg ips "$endpoint" '
+      .items[0] as $svc |
+      {
+        apiVersion: "discovery.k8s.io/v1",
+        kind: "EndpointSlice",
+        metadata: {
+          name: ($svc.metadata.name + "-dtk"),
+          namespace: "kube-system",
+          labels: {
+            "kubernetes.io/service-name": $svc.metadata.name,
+            "endpointslice.kubernetes.io/managed-by": "desktop-kubernetes"
+          }
+        },
+        addressType: "IPv4",
+        ports: [$svc.spec.ports[] | {name, protocol, port: .targetPort}],
+        endpoints: [$ips | split("\n")[] | select(. != "") |
+          {addresses: [.], conditions: {ready: true}}]
+      }' |\
+    kubectl --kubeconfig $admin_kubeconfig apply -f -
+done

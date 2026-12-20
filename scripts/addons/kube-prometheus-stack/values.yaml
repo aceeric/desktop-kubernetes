@@ -37,8 +37,17 @@ coreDns:
     selector:
       k8s-app: coredns
 
+# The operator publishes the kubelets as EndpointSlices, not v1 Endpoints
+# (deprecated since Kubernetes 1.33).
+prometheusOperator:
+  kubeletEndpointsEnabled: false
+  kubeletEndpointSliceEnabled: true
+
 prometheus:
   prometheusSpec:
+    # discover targets from EndpointSlices: ./install creates them for control
+    # plane components that run as systemd services
+    serviceDiscoveryRole: EndpointSlice
     maximumStartupDurationSeconds: 60
     serviceMonitorSelector: {}
     serviceMonitorSelectorNilUsesHelmValues: false
