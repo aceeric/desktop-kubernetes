@@ -20,8 +20,9 @@ somewhat complex and so the more complex Add-Ons get a sub-section here.
 
 Each Add-On install script does the same things:
 
-1. Downloads needed assets (if not already present on the file system) using a
-   hard-coded version in the Add-On `install` script.
+1. Gets its upstream artifacts (chart, CRDs; if not already present on the
+   file system) from its `upstream` script, which pins their versions (see
+   "Upstream artifacts" below).
 2. Helm-installs the Add-On.
 
 Some Add-Ons are more complex because because the Add-On might require:

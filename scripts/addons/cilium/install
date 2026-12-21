@@ -14,17 +14,18 @@ if ! vars=$(xec addon-config $config cilium\
 fi
 eval "$vars"
 
-CHART_VER=1.20.5
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-url=https://helm.cilium.io/cilium-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
+
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
 controller_ip=$(xec $virt/get-vm-ip $vms_0_name)
 sed "s|K8SSERVICEHOST|$controller_ip|g" $script_dir/values-template.yaml >| $script_dir/values.yaml
 
-helm upgrade --install cilium $tgz\
+helm upgrade --install cilium $chart_tgz\
   --namespace cilium\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

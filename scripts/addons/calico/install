@@ -17,12 +17,13 @@ if ! vars=$(xec addon-config $config calico\
 fi
 eval "$vars"
 
-CHART_VER=v3.33.1
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-url=https://github.com/projectcalico/calico/releases/download/$CHART_VER/tigera-operator-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
+
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
 controller_ip=
 for ((i = 0; i < ${#vm_names[@]}; ++i)); do
@@ -39,7 +40,7 @@ done
 
 sed "s|CLUSTERCIDR|$k8s_cluster_cidr|" $script_dir/values-template.yaml >| $script_dir/values.yaml
 
-helm upgrade --install tigera-operator $tgz\
+helm upgrade --install tigera-operator $chart_tgz\
   --namespace tigera-operator\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

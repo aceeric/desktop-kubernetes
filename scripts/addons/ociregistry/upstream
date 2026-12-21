@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# ociregistry's upstream artifacts: its Helm chart, from an OCI registry.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 2.4.0
+helm_oci chart_tgz oci://quay.io/appzygy/helm-charts/ociregistry $chart_ver

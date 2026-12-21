@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+#
+# istio's upstream artifacts: its base and istiod Helm charts, over HTTPS
+# (blob.istio.io: Istio retired istio-release.storage.googleapis.com in late
+# 2026), and the Gateway API CRDs.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 1.30.9
+http base_tgz https://blob.istio.io/istio-release/charts/base-$chart_ver.tgz istio-base-$chart_ver.tgz
+http istiod_tgz https://blob.istio.io/istio-release/charts/istiod-$chart_ver.tgz istio-istiod-$chart_ver.tgz
+
+version crds_ver 1.7.1
+gateway_api_crds gateway_api_crds $crds_ver

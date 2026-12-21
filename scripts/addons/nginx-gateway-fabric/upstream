@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#
+# nginx-gateway-fabric's upstream artifacts: its Helm chart, from an OCI registry, and the Gateway API CRDs.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 2.9.2
+helm_oci chart_tgz oci://ghcr.io/nginx/charts/nginx-gateway-fabric $chart_ver
+
+version crds_ver 1.7.1
+gateway_api_crds gateway_api_crds $crds_ver

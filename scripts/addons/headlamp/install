@@ -19,9 +19,13 @@ if ! vars=$(xec addon-config $config headlamp\
 fi
 eval "$vars"
 
-CHART_VER=0.46.0
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
 # the Gateway's namespace; empty if no gateway add-on is enabled: no route
 gw_ns=$(xec gw-namespace $config)
@@ -30,14 +34,10 @@ if [[ -z "$gw_ns" ]]; then
   http_route=false
 fi
 
-url=https://github.com/kubernetes-sigs/headlamp/releases/download/headlamp-helm-$CHART_VER/headlamp-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
-
 sed -e "s|GWNAMESPACE|$gw_ns|g" -e "s|HTTP_ROUTE|$http_route|g" $script_dir/values-template.yaml >|\
   $script_dir/values.yaml
 
-helm upgrade --install headlamp $tgz\
+helm upgrade --install headlamp $chart_tgz\
   --namespace headlamp\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

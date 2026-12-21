@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# nfs-provisioner's upstream artifacts: its Helm chart, over HTTPS.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 4.0.18
+http chart_tgz https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/releases/download/nfs-subdir-external-provisioner-$chart_ver/nfs-subdir-external-provisioner-$chart_ver.tgz

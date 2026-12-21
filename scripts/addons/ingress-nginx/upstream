@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# ingress-nginx's upstream artifacts: its Helm chart, over HTTPS.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 4.14.1
+http chart_tgz https://github.com/kubernetes/ingress-nginx/releases/download/helm-chart-$chart_ver/ingress-nginx-$chart_ver.tgz

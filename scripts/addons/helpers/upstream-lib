@@ -26,6 +26,10 @@
 #                            cached as binaries/<chart>-VER.tgz; VAR is its path
 #   image VAR REF            a container image (host/repo:tag) the cluster
 #                            pulls itself: only checked, never cached; VAR is REF
+#   gateway_api_crds VAR VER the Gateway API standard CRDs of release VER,
+#                            cached in binaries/gateway-api-vVER (one copy for
+#                            istio and nginx-gateway-fabric); VAR is that
+#                            directory (kubectl apply -f it)
 #
 # Registry checks (helm_oci, image) request the manifest with the registry
 # API's anonymous token flow: public repositories on Docker Hub, ghcr.io and
@@ -204,4 +208,45 @@ image() {
       upstream_assign "$var" "$ref"
       ;;
   esac
+}
+
+GATEWAY_API_CRDS=(
+  gateway.networking.k8s.io_backendtlspolicies
+  gateway.networking.k8s.io_gatewayclasses
+  gateway.networking.k8s.io_gateways
+  gateway.networking.k8s.io_grpcroutes
+  gateway.networking.k8s.io_httproutes
+  gateway.networking.k8s.io_referencegrants
+)
+
+gateway_api_crds() {
+  local var=$1 ver=$2 crd dest url
+  local dir=$upstream_binaries/gateway-api-v$ver
+  for crd in "${GATEWAY_API_CRDS[@]}"; do
+    url=https://raw.githubusercontent.com/kubernetes-sigs/gateway-api/v$ver/config/crd/standard/$crd.yaml
+    dest=$dir/$crd.yaml
+    case $upstream_mode in
+      upstreams)
+        if curl -fsIL -o /dev/null "$url"; then upstream_ok "$url"; else upstream_missing "$url"; fi
+        ;;
+      files)
+        upstream_check_file "$dest"
+        ;;
+      get)
+        if [[ ! -s "$dest" ]]; then
+          echo "downloading $url" >&2
+          mkdir -p "$dir"
+          if ! curl -fsSL "$url" -o "$dest.part"; then
+            rm -f "$dest.part"
+            echo "upstream: can't download $url" >&2
+            exit 1
+          fi
+          mv "$dest.part" "$dest"
+        fi
+        ;;
+    esac
+  done
+  if [[ $upstream_mode == get ]]; then
+    upstream_assign "$var" "$dir"
+  fi
 }

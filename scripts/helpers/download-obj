@@ -32,7 +32,14 @@ mkdir -p $(dirname "$dest")
 
 if [[ ! -f "$dest" ]]; then
   echo "downloading $url"
-  curl -sL "$url" -o "$dest"
+  # into a temporary file, so an error page (curl -f) or a partial download
+  # is never cached under the real name
+  if ! curl -fsSL "$url" -o "$dest.part"; then
+    rm -f "$dest.part"
+    echo "can't download $url" >&2
+    exit 1
+  fi
+  mv "$dest.part" "$dest"
   if [[ $executable -eq 1 ]]; then
     chmod +x "$dest"
   fi

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# openebs's upstream artifacts: the local PV provisioner's Helm chart, over HTTPS.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 4.6.0
+http chart_tgz https://openebs.github.io/dynamic-localpv-provisioner/localpv-provisioner-$chart_ver.tgz

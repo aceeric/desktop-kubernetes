@@ -12,15 +12,15 @@ if ! vars=$(xec addon-config $config openebs\
 fi
 eval "$vars"
 
-CHART_VER=4.6.0
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-url=https://openebs.github.io/dynamic-localpv-provisioner/localpv-provisioner-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
-helm upgrade --install openebs $tgz\
+helm upgrade --install openebs $chart_tgz\
   --namespace openebs\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

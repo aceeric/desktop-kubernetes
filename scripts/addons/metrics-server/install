@@ -12,13 +12,15 @@ if ! vars=$(xec addon-config $config metrics-server\
 fi
 eval "$vars"
 
-CHART_VER=3.14.0
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-url=https://github.com/kubernetes-sigs/metrics-server/releases/download/metrics-server-helm-chart-$CHART_VER/metrics-server-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
-helm upgrade --install metrics-server $tgz\
+helm upgrade --install metrics-server $chart_tgz\
   --namespace metrics-server\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

@@ -25,13 +25,13 @@ if ! vars=$(xec addon-config $config kube-prometheus-stack\
 fi
 eval "$vars"
 
-CHART_VER=96.9.1
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-url=https://github.com/prometheus-community/helm-charts/releases/download/kube-prometheus-stack-$CHART_VER/kube-prometheus-stack-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
 endpoint=$(kubectl --kubeconfig $cluster_admin_kubeconfig get node  -l node-role.kubernetes.io/controller\
   -o json | jq -r '.items[].status.addresses[] | select(.type=="InternalIP").address')
@@ -76,7 +76,7 @@ else
   route_values=$script_dir/routes-empty.yaml
 fi
 
-helm upgrade --install kube-prometheus $tgz\
+helm upgrade --install kube-prometheus $chart_tgz\
   --namespace kube-prometheus\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

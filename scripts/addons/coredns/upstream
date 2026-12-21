@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# coredns's upstream artifacts: its Helm chart, over HTTPS.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 1.50.10
+http chart_tgz https://github.com/coredns/helm/releases/download/coredns-$chart_ver/coredns-$chart_ver.tgz

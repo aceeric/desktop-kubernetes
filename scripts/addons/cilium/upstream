@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# cilium's upstream artifacts: its Helm chart, over HTTPS.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 1.20.5
+http chart_tgz https://helm.cilium.io/cilium-$chart_ver.tgz

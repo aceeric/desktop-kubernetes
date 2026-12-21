@@ -12,14 +12,15 @@ if ! vars=$(xec addon-config $config kubernetes-dashboard\
 fi
 eval "$vars"
 
-CHART_VER=7.14.0
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-url=https://github.com/kubernetes/dashboard/releases/download/kubernetes-dashboard-$CHART_VER/kubernetes-dashboard-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
 
-helm upgrade --install kubernetes-dashboard $tgz\
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
+
+helm upgrade --install kubernetes-dashboard $chart_tgz\
   --namespace kubernetes-dashboard\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

@@ -6,69 +6,69 @@ if [[ -z "$GITHUB_USERNAME" ]] | [[ -z "$GITHUB_ACCESS_TOKEN" ]]; then
 fi
 
 (
-  ver=$(grep CHART_VER= scripts/addons/calico/install)
-  echo -n "calico ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/calico/upstream)
+  echo -n "calico ${ver##* } "
   curl --silent "https://api.github.com/repos/projectcalico/calico/releases/latest" | jq -r ".tag_name"
 
-  ver=$(grep CHART_VER= scripts/addons/cert-manager/install)
-  echo -n "cert-manager ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/cert-manager/upstream)
+  echo -n "cert-manager ${ver##* } "
   curl -sL "https://charts.jetstack.io/index.yaml" |\
     yq eval '.entries.cert-manager[].version | select(test("^v[0-9]+\.[0-9]+\.[0-9]+$"))' - | sort -V | tail -n1
 
-  ver=$(grep CHART_VER= scripts/addons/cilium/install)
-  echo -n "cilium ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/cilium/upstream)
+  echo -n "cilium ${ver##* } "
   curl -sL "https://helm.cilium.io/index.yaml" | \
     yq eval '.entries.cilium[].version | select(test("^[0-9]+\.[0-9]+\.[0-9]+$"))' - | sort -V | tail -n1
 
-  ver=$(grep CHART_VER= scripts/addons/coredns/install)
-  echo -n "coredns ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/coredns/upstream)
+  echo -n "coredns ${ver##* } "
   curl --silent "https://api.github.com/repos/coredns/helm/releases/latest" | jq -r ".tag_name" | sed 's/^coredns-//'
 
-  ver=$(grep CHART_VER= scripts/addons/headlamp/install)
-  echo -n "headlamp ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/headlamp/upstream)
+  echo -n "headlamp ${ver##* } "
   curl --silent "https://api.github.com/repos/kubernetes-sigs/headlamp/releases/latest" | jq -r ".tag_name"
 
-  #ver=$(grep CHART_VER= scripts/addons/ingress-nginx/install)
-  #echo -n "ingress-nginx ${ver#*=} "
+  #ver=$(grep '^version chart_ver ' scripts/addons/ingress-nginx/upstream)
+  #echo -n "ingress-nginx ${ver##* } "
   #curl --silent "https://api.github.com/repos/kubernetes/ingress-nginx/releases/latest" | jq -r ".tag_name"
 
   ISTIO_LATEST="$(curl -sIL -o /dev/null -w '%{url_effective}' https://github.com/istio/istio/releases/latest)"
-  ver=$(grep CHART_VER= scripts/addons/istio/install)
-  echo "istio ${ver#*=} ${ISTIO_LATEST##*/}"
+  ver=$(grep '^version chart_ver ' scripts/addons/istio/upstream)
+  echo "istio ${ver##* } ${ISTIO_LATEST##*/}"
 
-  ver=$(grep CHART_VER= scripts/addons/kube-prometheus-stack/install)
-  echo -n "kube-prometheus-stack ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/kube-prometheus-stack/upstream)
+  echo -n "kube-prometheus-stack ${ver##* } "
   curl --silent "https://api.github.com/repos/prometheus-community/helm-charts/releases" | jq -r ".[].tag_name" |\
     grep kube-prometheus-stack | sort | tail -n1 | sed 's/^kube-prometheus-stack-//'
 
-  ver=$(grep CHART_VER= scripts/addons/metrics-server/install)
-  echo -n "metrics-server ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/metrics-server/upstream)
+  echo -n "metrics-server ${ver##* } "
   curl --silent "https://api.github.com/repos/kubernetes-sigs/metrics-server/releases" | jq -r ".[].tag_name" |\
     grep metrics-server-helm-chart | sort -V | tail -n1 | sed 's/^metrics-server-helm-chart-//'
 
   MOCK_OAUTH_LATEST="$(curl -sIL -o /dev/null -w '%{url_effective}' https://github.com/navikt/mock-oauth2-server/releases/latest)"
-  ver=$(grep IMAGE_VER= scripts/addons/mock-oauth2-server/install)
-  echo "mock-oauth2-server ${ver#*=} ${MOCK_OAUTH_LATEST##*/}"
+  ver=$(grep '^version image_ver ' scripts/addons/mock-oauth2-server/upstream)
+  echo "mock-oauth2-server ${ver##* } ${MOCK_OAUTH_LATEST##*/}"
 
-  ver=$(grep CHART_VER= scripts/addons/nfs-provisioner/install)
-  echo -n "nfs-provisioner ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/nfs-provisioner/upstream)
+  echo -n "nfs-provisioner ${ver##* } "
   curl --silent "https://api.github.com/repos/kubernetes-sigs/nfs-subdir-external-provisioner/releases/latest" | jq -r ".tag_name" |\
      sed 's/^nfs-subdir-external-provisioner-//'
 
-  ver=$(grep CHART_VER= scripts/addons/nginx-gateway-fabric/install)
-  echo -n "nginx-gateway-fabric ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/nginx-gateway-fabric/upstream)
+  echo -n "nginx-gateway-fabric ${ver##* } "
   curl -s -H "Authorization: Bearer $(echo -n '$GITHUB_USERNAME:$GITHUB_ACCESS_TOKEN' | base64)" https://ghcr.io/v2/nginx/nginx-gateway-fabric/tags/list |\
     jq -r '.tags[]' | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n1
 
-  ver=$(grep CHART_VER= scripts/addons/ociregistry/install)
-  echo -n "ociregistry ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/ociregistry/upstream)
+  echo -n "ociregistry ${ver##* } "
   curl -s https://quay.io/v2/appzygy/helm-charts/ociregistry/tags/list | jq -r '.tags[]' | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n1
 
-  ver=$(grep CHART_VER= scripts/addons/openebs/install)
-  echo -n "openebs ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/openebs/upstream)
+  echo -n "openebs ${ver##* } "
   curl --silent "https://api.github.com/repos/openebs/dynamic-localpv-provisioner/releases/latest" | jq -r ".tag_name"
 
-  ver=$(grep CHART_VER= scripts/addons/vcluster/install)
-  echo -n "vcluster ${ver#*=} "
+  ver=$(grep '^version chart_ver ' scripts/addons/vcluster/upstream)
+  echo -n "vcluster ${ver##* } "
   curl --silent "https://api.github.com/repos/loft-sh/vcluster/releases/latest" | jq -r ".tag_name"
 ) | column -t -N CHART,CURVER,LATEST

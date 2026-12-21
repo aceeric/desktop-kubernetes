@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#
+# vcluster's upstream artifacts: its Helm chart, over HTTPS, and the k3s image it runs.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 0.36.1
+http chart_tgz https://charts.loft.sh/charts/vcluster-$chart_ver.tgz
+
+version k3s_ver v1.29.1-k3s2
+image k3s_image rancher/k3s:$k3s_ver

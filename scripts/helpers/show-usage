@@ -4,8 +4,8 @@
 #
 
 while IFS= read -r line; do
-  echo "${line:2}"
-done <<< '
+  echo "${line#  }"
+done <<'EOF'
   dtk (desktop kubernetes)
   ------------------------
   Creates a Kubernetes cluster on the desktop using kickstart, KVM or VirtualBox, and choice of
@@ -18,8 +18,8 @@ done <<< '
   (The template VM can be regenerated and multiple templates can be maintained.)
 
   Cluster and VM configuration are specified in a config.yaml file. By default, the CLI looks for
-  config.yaml in the same directory as the CLI was executed from, but this can be overridden with
-  a command line option.
+  'config.yaml' in the same directory as the CLI was executed from, but this can be overridden with
+  command line option `--config`.
 
   Usage:
 
@@ -35,29 +35,35 @@ done <<< '
                    delete             Deletes a cluster by deleting all the VMs in config.yaml.
 
     verify         upstreams          Checks that the core k8s components, ISOs and add-on charts
-                                      and images are available upstream. Exits 1 if any isn't.
+                                      and images are available upstream. Exits 1 if any are not
+                                      available.
                    files              Reports on which core k8s components and add-on charts have
                                       already been downloaded to the file system. Exits 1 if any
-                                      hasn't.
+                                      have not.
+
     install-addon  The addon name     Install an add-on from the scripts/addons directory.
 
     install-addons n/a                (Re)-install all add-ons.
 
     kubeconfig     n/a                Echos an export statement you can use to set your KUBECONFIG.
                                       E.g.: eval `./dtk --config mycluster.yaml kubeconfig`
+
     check-tools    n/a                Reports on the presence or absence, and version, of the tools
                                       used by the CLI to provision a cluster.
+
     validate-config n/a               Checks the configuration yaml against config-schema (every
                                       command does this first) and changes nothing. Run it after
                                       editing the configuration, or config-schema.
+
     version        n/a                Displays the version.
+
     help           n/a                Displays this help.
 
   Options:
 
     --config           The path to a configuration yaml file that specifies the cluster
                        options. If not provided, uses the config.yaml file in the same directory
-                       as the CLI.
+                       as the CLI. (Not needed for all sub-commands, e.g. 'verify'.)
     --create-template  Overrides the setting specified in the configuration yaml. Allowed values
                        are "true" and "false".
     --create-vms       Create VMs. Allowed values are "true" and "false". Default is true. If
@@ -67,7 +73,7 @@ done <<< '
 
   Examples:
 
-    ./dtk cluster create --config mycluster.yaml
+    ./dtk --config mycluster.yaml cluster create
 
     Creates a cluster as defined in "mycluster.yaml" file.
 
@@ -84,3 +90,4 @@ done <<< '
     ./dtk install-addon headlamp
 
     Installs the headlamp add-on from scripts/addons.'
+EOF

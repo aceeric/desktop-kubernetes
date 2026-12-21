@@ -15,13 +15,13 @@ if ! vars=$(xec addon-config $config vcluster\
 fi
 eval "$vars"
 
-CHART_VER=0.36.1
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-url=https://charts.loft.sh/charts/vcluster-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
 node_ips=$(kubectl --kubeconfig $cluster_admin_kubeconfig get nodes\
   -o jsonpath={.items[*].status.addresses[?\(@.type==\"InternalIP\"\)].address}\
@@ -32,10 +32,10 @@ syncer:
   extraArgs:
   - --tls-san=$node_ips
 vcluster:
-  image: rancher/k3s:v1.29.1-k3s2
+  image: $k3s_image
 EOF
 
-helm upgrade --install vcluster $tgz\
+helm upgrade --install vcluster $chart_tgz\
   --namespace vcluster\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

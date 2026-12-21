@@ -16,15 +16,16 @@ if ! vars=$(xec addon-config $config coredns\
 fi
 eval "$vars"
 
-CHART_VER=1.50.10
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-url=https://github.com/coredns/helm/releases/download/coredns-$CHART_VER/coredns-$CHART_VER.tgz
-namespace=kube-system
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
 
-helm upgrade --install coredns $tgz\
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
+namespace=kube-system
+
+helm upgrade --install coredns $chart_tgz\
   --namespace $namespace\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

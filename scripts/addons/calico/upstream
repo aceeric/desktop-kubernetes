@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# calico's upstream artifacts: the Tigera operator's Helm chart, over HTTPS.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver v3.33.1
+http chart_tgz https://github.com/projectcalico/calico/releases/download/$chart_ver/tigera-operator-$chart_ver.tgz

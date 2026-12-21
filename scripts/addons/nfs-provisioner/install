@@ -19,12 +19,13 @@ if ! vars=$(xec addon-config $config nfs-provisioner\
 fi
 eval "$vars"
 
-CHART_VER=4.0.18
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-url=https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner/releases/download/nfs-subdir-external-provisioner-$CHART_VER/nfs-subdir-external-provisioner-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
+
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
 controller_ip=$(xec $virt/get-vm-ip $vms_0_name)
 
@@ -36,7 +37,7 @@ for vmname in "${vm_names[@]}"; do
   ssh -i $cluster_priv_key root@$vmip "yum -y install nfs-utils" || echo "nfs-utils already installed"
 done
 
-helm upgrade --install nfs-subdir-external-provisioner $tgz\
+helm upgrade --install nfs-subdir-external-provisioner $chart_tgz\
   --namespace nfs\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\

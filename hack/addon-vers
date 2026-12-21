@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
+#
+# Lists each add-on's pinned chart (or image) version, from its upstream script.
+#
 
-find scripts/addons -name install |\
-  xargs grep 'CHART_VER=\|IMAGE_VER=' | \
-  sed -e 's/CHART_VER=|IMAGE_VER=//' -e 's|scripts/addons/||' -e 's|/install||' |\
+grep -E '^version (chart|image)_ver ' scripts/addons/*/upstream |\
+  sed -e 's|scripts/addons/||' -e 's|/upstream:version [a-z]*_ver | |' |\
   sort |\
-  column -s : -t -N ADDON,CHARTVER
+  column -t -N ADDON,VERSION

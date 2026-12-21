@@ -8,9 +8,13 @@ set -e
 
 config=$1
 
-CHART_VER=2.4.0
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
 # settings from config.yaml: all of the add-on's own (persistence_enabled,
 # persistence_sclass, persistence_storage, http_route,
@@ -35,10 +39,6 @@ gw_ns=$(xec gw-namespace $config)
 if [[ -z "$gw_ns" ]]; then
   http_route=false
 fi
-
-url=oci://quay.io/appzygy/helm-charts/ociregistry
-tarball=ociregistry-$CHART_VER.tgz
-xec helm-pull --url=$url --dest=$DTKBASE/binaries --version=$CHART_VER --tarball=$tarball
 
 if [[ "$containerd_mirror_enabled" == "true" ]]; then
   if [[ -n "$image_path" ]] && [[ "${image_path:0:1}" != "/" ]]; then
@@ -70,7 +70,7 @@ sed -e "s|GWNAMESPACE|$gw_ns|g"\
     $script_dir/values-template.yaml >|\
     $script_dir/values.yaml
 
-helm upgrade --install ociregistry $DTKBASE/binaries/$tarball\
+helm upgrade --install ociregistry $chart_tgz\
   --namespace ociregistry\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\
