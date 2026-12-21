@@ -17,13 +17,17 @@ if ! vars=$(xec addon-config $config mock-oauth2-server\
 fi
 eval "$vars"
 
-IMAGE_VER=8.1.0
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
 
 gw_ns=$(xec gw-namespace $config)
 
-sed -e "s|IMAGEVER|$IMAGE_VER|g" $script_dir/manifests-template.yaml |\
+sed -e "s|IMAGEVER|$image_ver|g" $script_dir/manifests-template.yaml |\
   kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
 
 if [[ -n "$gw_ns" ]]; then

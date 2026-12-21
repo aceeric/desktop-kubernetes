@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#
+# cert-manager's upstream artifacts: its Helm chart, over HTTPS.
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver v1.22.0
+http chart_tgz https://charts.jetstack.io/charts/cert-manager-$chart_ver.tgz

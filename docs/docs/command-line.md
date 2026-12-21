@@ -16,8 +16,8 @@ dtk command [sub-command] [flags]
 | | up | Starts all the VMs in configuration yaml. |
 | | down | Stops all the VMs in configuration yaml. |
 | | delete | Deletes a cluster by deleting all the VMs in configuration yaml. |
-| verify | upstreams | Does a curl HEAD request on all core k8s components, ISOs that will be downloaded to provision a cluster. |
-| | files | Reports on which core k8s components have already been downloaded to the file system. |
+| verify | upstreams | Checks that everything a cluster downloads is available upstream: a curl HEAD request on all core k8s components and ISOs, and each converted add-on's pinned charts and images (its `upstream` script). Exits 1 if anything is missing. |
+|  | files | Reports which core k8s components, ISOs and add-on charts are already downloaded to the file system (`binaries`). Exits 1 if anything is missing. |
 | install-addon | The addon name | Install an add-on from the scripts/addons directory. See the [Add-Ons](add-ons.md) section for more detail. |
 | check-tools | n/a | Reports on the presence or absence, and version, of the tools used by the CLI to provision a cluster. |
 | validate-config | n/a | Checks the configuration yaml against `config-schema` (every command does this first) and changes nothing. Run it after editing the configuration or the schemas. |

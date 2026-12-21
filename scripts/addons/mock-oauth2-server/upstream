@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#
+# mock-oauth2-server's upstream artifacts: its container image, which the
+# cluster pulls (nothing is cached; there's no Helm chart).
+# Usage: upstream upstreams|files|get (see scripts/addons/helpers/upstream-lib)
+#
+
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version image_ver 8.1.0
+image image ghcr.io/navikt/mock-oauth2-server:$image_ver

@@ -3,12 +3,27 @@
 # Checks to see if binaries needed to provision the cluster are downloaded
 # the the file system if the script arg is "files". Otherwise does a HEAD
 # request on upstreams to see if they are available. Uses environment variables
-# defined in the 'artifacts' script in the repo root.
+# defined in the 'artifacts' script in the repo root for the core components,
+# and each add-on's "upstream" script (scripts/addons/<add-on>/upstream, see
+# scripts/addons/helpers/upstream-lib) for the add-ons. Exits 1 if anything is
+# missing.
 #
+
+failed=0
+
+# the add-ons with an upstream script check themselves
+check_addons() {
+  local upstream
+  for upstream in $DTKBASE/scripts/addons/*/upstream; do
+    "$upstream" "$1" || failed=1
+  done
+}
 
 if [[ "$1" == "files" ]]; then
   ADDON_FILES=""
+  # add-ons not yet converted to an upstream script: their cached chart
   while read scriptfile; do
+    [[ -f $(dirname $scriptfile)/upstream ]] && continue
     envvar=$(grep -E '^(IMAGE_VER=|CHART_VER=)' $scriptfile)
     envvar_nm=$(echo $envvar | cut -d= -f1)
     envvar_val=$(echo $envvar | cut -d= -f2)
@@ -36,10 +51,12 @@ if [[ "$1" == "files" ]]; then
     $ADDON_FILES; do
     if ! [[ -f $f ]]; then
       echo "missing: $f" >&2
+      failed=1
     else
       echo "OK: $f"
     fi
   done
+  check_addons files
 else
   ADDON_URLS=""
   # this code doesn't work correctly
@@ -69,8 +86,12 @@ else
     $ADDON_URLS; do
     if ! curl -sL $f -o /dev/null --head --fail; then
       echo "missing: $f" >&2
+      failed=1
     else
       echo "OK: $f"
     fi
   done
+  check_addons upstreams
 fi
+
+exit $failed

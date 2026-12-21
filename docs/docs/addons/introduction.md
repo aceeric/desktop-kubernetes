@@ -37,6 +37,43 @@ how to find the `install` script.
 See the [Components and Versions] section for a list of the Add-Ons and
 versions.
 
+### Upstream artifacts
+
+An add-on's `upstream` script declares what it needs from upstream (its chart,
+or an image), with the versions, using `scripts/addons/helpers/upstream-lib`
+(e.g. `kube-term`):
+
+```shell
+source $DTKBASE/scripts/addons/helpers/upstream-lib "$@"
+
+version chart_ver 1.3.1
+helm_oci chart_tgz oci://ghcr.io/aceeric/charts/kube-term $chart_ver
+```
+
+| Function | Artifact | Cached in `binaries` |
+|----------|----------|----------------------|
+| `version VAR VALUE` | a version the install needs | - |
+| `http VAR URL [FILE]` | a file over HTTP(S), e.g. a chart tarball | yes |
+| `helm_oci VAR URL VERSION` | a chart in an OCI registry | yes |
+| `image VAR REF` | a container image the cluster pulls | no |
+
+`upstream upstreams` checks each artifact upstream (`./dtk verify upstreams`),
+`upstream files` checks the cache (`./dtk verify files`), and `upstream get`
+downloads what isn't cached and prints bash assignments, which the add-on's
+`install` evaluates (the same two steps as for `addon-config`):
+
+```shell
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
+helm upgrade --install kube-term $chart_tgz ...
+```
+
+Downloads go through a temporary file, so a failed download is never cached.
+Registry checks use the registry API's anonymous token flow (public
+repositories on Docker Hub, ghcr.io and quay.io; just `curl` and `jq`).
+
 ### Reading config.yaml
 
 An `install` script reads its settings in one call to

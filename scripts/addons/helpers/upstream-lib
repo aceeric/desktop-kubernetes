@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+#
+# Sourced by each add-on's "upstream" script, which declares the artifacts the
+# add-on needs from upstream (charts, images) with the functions below. The
+# mode is the upstream script's argument:
+#
+#   upstreams  is each artifact available upstream? Downloads nothing.
+#              (./dtk verify upstreams)
+#   files      is each artifact already in $DTKBASE/binaries? (./dtk verify files)
+#   get        download what isn't cached yet, then print bash assignments
+#              for the add-on's install script:
+#
+#                if ! vars=$("$script_dir/upstream" get); then exit 1; fi
+#                eval "$vars"
+#
+# In upstreams and files modes each artifact prints "OK: ..." (stdout) or
+# "missing: ..." (stderr), and the script exits 1 if anything is missing. In
+# get mode, stdout is only the assignments (progress goes to stderr), and a
+# failed download exits 1. Functions:
+#
+#   version VAR VALUE        a version the install needs (printed in get mode)
+#   http VAR URL [FILE]      a file over HTTP(S), cached as binaries/FILE
+#                            (default: the URL's last path element); VAR is
+#                            its path
+#   helm_oci VAR URL VER     a chart in an OCI registry (oci://host/repo),
+#                            cached as binaries/<chart>-VER.tgz; VAR is its path
+#   image VAR REF            a container image (host/repo:tag) the cluster
+#                            pulls itself: only checked, never cached; VAR is REF
+#
+# Registry checks (helm_oci, image) request the manifest with the registry
+# API's anonymous token flow: public repositories on Docker Hub, ghcr.io and
+# quay.io need nothing but curl and jq.
+#
+
+upstream_mode=$1
+upstream_failed=0
+upstream_binaries=$DTKBASE/binaries
+
+case "$upstream_mode" in
+  upstreams|files|get) ;;
+  *) echo "usage: upstream upstreams|files|get" >&2; exit 1 ;;
+esac
+
+upstream_finish() {
+  local status=$?
+  if [[ $status -ne 0 || $upstream_failed -ne 0 ]]; then
+    exit 1
+  fi
+}
+trap upstream_finish EXIT
+
+upstream_ok() {
+  echo "OK: $1"
+}
+
+upstream_missing() {
+  echo "missing: $1" >&2
+  upstream_failed=1
+}
+
+upstream_assign() {
+  printf '%s=%q\n' "$1" "$2"
+}
+
+version() {
+  local var=$1 value=$2
+  printf -v "$var" '%s' "$value"
+  if [[ $upstream_mode == get ]]; then
+    upstream_assign "$var" "$value"
+  fi
+}
+
+# is a local cached file present (and not empty)?
+upstream_check_file() {
+  if [[ -s "$1" ]]; then upstream_ok "$1"; else upstream_missing "$1"; fi
+}
+
+http() {
+  local var=$1 url=$2 file=${3:-$(basename "$2")}
+  local dest=$upstream_binaries/$file
+  case $upstream_mode in
+    upstreams)
+      # HEAD, else a 1-byte GET for servers that refuse HEAD
+      if curl -fsIL -o /dev/null "$url" || curl -fsL -r 0-0 -o /dev/null "$url"; then
+        upstream_ok "$url"
+      else
+        upstream_missing "$url"
+      fi
+      ;;
+    files)
+      upstream_check_file "$dest"
+      ;;
+    get)
+      if [[ ! -s "$dest" ]]; then
+        echo "downloading $url" >&2
+        mkdir -p "$upstream_binaries"
+        # into a temporary file, so an error page or a partial download is
+        # never cached
+        if ! curl -fsSL "$url" -o "$dest.part"; then
+          rm -f "$dest.part"
+          echo "upstream: can't download $url" >&2
+          exit 1
+        fi
+        mv "$dest.part" "$dest"
+      fi
+      upstream_assign "$var" "$dest"
+      ;;
+  esac
+}
+
+# registry_manifest_ok HOST REPO REFERENCE: does the manifest exist?
+registry_manifest_ok() {
+  local host=$1 repo=$2 ref=$3 api=$1 code challenge realm service scope token
+  [[ $host == docker.io ]] && api=registry-1.docker.io
+  local url="https://$api/v2/$repo/manifests/$ref"
+  local accept=(
+    -H "Accept: application/vnd.oci.image.index.v1+json"
+    -H "Accept: application/vnd.oci.image.manifest.v1+json"
+    -H "Accept: application/vnd.docker.distribution.manifest.list.v2+json"
+    -H "Accept: application/vnd.docker.distribution.manifest.v2+json"
+  )
+  code=$(curl -s -o /dev/null -w '%{http_code}' -I "${accept[@]}" "$url")
+  if [[ $code == 401 ]]; then
+    # anonymous token: the 401's WWW-Authenticate names where to get one
+    challenge=$(curl -s -I "${accept[@]}" "$url" | tr -d '\r' | grep -i '^www-authenticate:')
+    realm=$(sed -n 's/.*realm="\([^"]*\)".*/\1/p' <<< "$challenge")
+    service=$(sed -n 's/.*service="\([^"]*\)".*/\1/p' <<< "$challenge")
+    scope=$(sed -n 's/.*scope="\([^"]*\)".*/\1/p' <<< "$challenge")
+    scope=${scope:-repository:$repo:pull}
+    [[ -n $realm ]] || return 1
+    token=$(curl -fsS -G "$realm" --data-urlencode "service=$service" --data-urlencode "scope=$scope" |
+      jq -r '.token // .access_token // empty')
+    [[ -n $token ]] || return 1
+    code=$(curl -s -o /dev/null -w '%{http_code}' -I "${accept[@]}" -H "Authorization: Bearer $token" "$url")
+  fi
+  [[ $code == 200 ]]
+}
+
+# split_ref REF: sets ref_host, ref_repo, ref_tag (docker.io/library defaults)
+split_ref() {
+  local ref=${1#oci://} rest
+  ref_tag=${ref##*:}
+  rest=${ref%:*}
+  local first=${rest%%/*}
+  if [[ $rest != */* || ( $first != *.* && $first != *:* && $first != localhost ) ]]; then
+    rest=docker.io/$rest
+  fi
+  ref_host=${rest%%/*}
+  ref_repo=${rest#*/}
+  if [[ $ref_host == docker.io && $ref_repo != */* ]]; then
+    ref_repo=library/$ref_repo
+  fi
+}
+
+helm_oci() {
+  local var=$1 url=$2 ver=$3
+  local dest=$upstream_binaries/$(basename "$url")-$ver.tgz
+  case $upstream_mode in
+    upstreams)
+      split_ref "$url:$ver"
+      if registry_manifest_ok "$ref_host" "$ref_repo" "$ref_tag"; then
+        upstream_ok "$url:$ver"
+      else
+        upstream_missing "$url:$ver"
+      fi
+      ;;
+    files)
+      upstream_check_file "$dest"
+      ;;
+    get)
+      if [[ ! -s "$dest" ]]; then
+        echo "pulling $url:$ver" >&2
+        local tmp
+        tmp=$(mktemp -d)
+        if ! helm pull "$url" --version "$ver" --destination "$tmp" >&2; then
+          rm -rf "$tmp"
+          echo "upstream: can't pull $url:$ver" >&2
+          exit 1
+        fi
+        mkdir -p "$upstream_binaries"
+        mv "$tmp"/*.tgz "$dest"
+        rm -rf "$tmp"
+      fi
+      upstream_assign "$var" "$dest"
+      ;;
+  esac
+}
+
+image() {
+  local var=$1 ref=$2
+  case $upstream_mode in
+    upstreams)
+      split_ref "$ref"
+      if registry_manifest_ok "$ref_host" "$ref_repo" "$ref_tag"; then
+        upstream_ok "$ref"
+      else
+        upstream_missing "$ref"
+      fi
+      ;;
+    files)
+      echo "OK: $ref (n/a: pulled by the cluster)"
+      ;;
+    get)
+      upstream_assign "$var" "$ref"
+      ;;
+  esac
+}

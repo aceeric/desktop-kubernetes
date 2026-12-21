@@ -29,14 +29,15 @@ if ! vars=$(xec addon-config $config cert-manager\
 fi
 eval "$vars"
 
-CHART_VER=v1.22.0
-
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-url=https://charts.jetstack.io/charts/cert-manager-$CHART_VER.tgz
-tgz=$DTKBASE/binaries/$(basename $url)
-xec download-obj --url=$url --dest=$tgz
 
-helm upgrade --install cert-manager $tgz\
+# upstream artifacts, downloaded if not cached (./upstream)
+if ! vars=$("$script_dir/upstream" get); then
+  exit 1
+fi
+eval "$vars"
+
+helm upgrade --install cert-manager $chart_tgz\
   --namespace cert-manager\
   --create-namespace\
   --kubeconfig $cluster_admin_kubeconfig\
