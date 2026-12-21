@@ -61,12 +61,12 @@ in `config.yaml` order, so list `cert-manager` before `istio`. With TLS on, the
 installer stops with an error if `cert-manager` isn't enabled in `config.yaml`,
 or if its ClusterIssuer `dtk-ca-issuer` doesn't exist or isn't Ready.
 
-`tls` selects `gateway-none.yaml`, `gateway-1way.yaml` or `gateway-mtls.yaml`.
-To change it on a running cluster, edit `config.yaml` and install the add-on
-again (`./dtk install-addon istio`; the installer is safe to rerun); it
-re-applies the Gateway, and `kubectl apply` removes listeners the new mode
-doesn't have. Workloads with routes must match the mode: a route to listener
-`https` isn't accepted under `tls: none`.
+`tls` selects `gateway-none.yaml`, `gateway-1way.yaml` or `gateway-mtls.yaml` in
+the istio  directory. To change it on a running cluster, edit `config.yaml` and
+install the add-on again (`./dtk install-addon istio`; the installer is safe to
+rerun); it re-applies the Gateway, and `kubectl apply` removes listeners the new
+mode doesn't have. Workloads with routes must match the mode: a route to
+listener `https` isn't accepted under `tls: none`.
 
 ## Switching an existing cluster from nginx-gateway-fabric
 
@@ -145,7 +145,7 @@ Gateway's namespace, running Envoy. The Gateway's
 `spec.infrastructure.parametersRef` points at the ConfigMap
 `dtk-gateway-options`.
 
-There are three manifests in this directory that build that ConfigMap in
+There are three manifests in the addon directory that build that ConfigMap in
 accordance with the `tls` setting:
 
   - **gateway-1way.yaml**: One-way TLS
@@ -240,12 +240,15 @@ Without it, port 443 fails with a TLS error (Firefox:
 check from a shell:
 
 ```shell
-curl --cacert generated/dtk-ca/ca.crt https://dtk.io/gw-test                  # fails: no client certificate
+# fails: no client certificate
+curl --cacert generated/dtk-ca/ca.crt https://dtk.io/gw-test
 
+# hello, world
 curl --cacert generated/dtk-ca/ca.crt --cert-type P12 \
-     --cert generated/dtk-ca/client/dtk-user.p12:dtk https://dtk.io/gw-test   # hello, world
+     --cert generated/dtk-ca/client/dtk-user.p12:dtk https://dtk.io/gw-test
 
-curl --cacert generated/dtk-ca/ca.crt https://dtk.io:8443/gw-test             # hello, world
+# hello, world
+curl --cacert generated/dtk-ca/ca.crt https://dtk.io:8443/gw-test
 ```
 
 ## The ingress domain inside the cluster

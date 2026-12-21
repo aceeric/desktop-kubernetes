@@ -42,7 +42,7 @@ Delete the files to have them regenerated next time `dtk` CLI is run (then
 
 The `cert-manager` Add-On is configured to create a `ClusterIssuer` named
 `dtk-ca-issuer` backed by a secret `cert-manager/dtk-root-secret` which is
-created from the CA generated as discussed here. The expectation is that all
+created from the CA generated under discussion here. The expectation is that all
 Add-Ons that terminate TLS will request certs from cert-manager using this
 cluster issuer. Thus - all such generated certs can be verified by the one DTK
 distro-level CA - both in the browser if you load it and by `curl --cacert`.

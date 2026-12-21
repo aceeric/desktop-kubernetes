@@ -1,9 +1,15 @@
 # Desktop Kubernetes Host Sync (dtkhostsync)
 
-The `dtkhostsync` server makes host names in your desktop-kubernetes clusters
-reachable from the desktop's browser by watching clusters and updating
-`/etc/hosts`. More specifically it watches cluster objects that carry the
-annotation `desktop-kubernetes.io/hostname`.
+The `dtkhostsync` server integrates with the `dtk` CLI and the cluster(s) you
+create to keep `/etc/hosts` in sync with cluster domain names and `HTTPRoute`s
+created by the Add-Ons. If you recall from the [configuration] section, the
+config yaml has a key `k8s.ingress-domain` which is a hostname that you want to
+access your workloads on via the browser. E.g. https://dtk.io/headlamp and
+https://ociregistry.dtk.io.
+
+The `dtkhostsync` server has a simple REST API that `dtk` calls when it creates,
+starts, stops, and deletes clusters. The server also watches cluster objects
+that carry the annotation `desktop-kubernetes.io/hostname`.
 
 An updated `/etc/hosts` might look like the following in which both `cluster-a`
 and `foo` are currently up and running:
@@ -22,15 +28,15 @@ and `foo` are currently up and running:
 
 Each cluster has its own block, pointing at its controller VM, where the
 cluster's gateway listens. The time on each `BEGIN` line (UTC) is when that
-block's entries last changed: a sync that finds nothing new leaves the block,
-and its time, alone. Lines outside dtkhostsync blocks are never changed.
-Nothing runs in the cluster, nothing in the cluster calls the desktop (so no
-firewall rule), deleted objects disappear from `/etc/hosts`, and clusters don't
-overwrite each other.
+block's entries last changed: a sync that finds nothing new leaves the block
+untouched. Lines outside dtkhostsync blocks are not modified. Nothing runs in
+the cluster, nothing in the cluster calls the desktop (so no firewall rules).
+Deleted objects (routes and clusters) disappear from `/etc/hosts`, and clusters
+don't overwrite each other.
 
 ## How it works
 
-dtkhostsync is a small Python server consisting of one file (`dtkhostsync.py`.)
+_dtkhostsync_ is a small Python server consisting of one file (`dtkhostsync.py`.)
 It listens on `127.0.0.1` only (default port 5050) for a REST API that `dtk`
 calls. `dtk` registers a cluster when it creates it or starts it (`up`), and
 unregisters it when it stops it (`down`) or deletes it. Registering hands the
@@ -54,7 +60,7 @@ found and leaves them alone until `dtk` registers the cluster again (`./dtk up`,
 or the `PUT` below), or you remove them (`DELETE`, or start with `--clean`).
 Keeping that tidy is up to you.
 
-## What gets published into /etc/hosts
+## What gets published into `/etc/hosts`
 
 Only annotated objects, of the kinds listed in the config file. Every name
 points at the cluster's IP (the controller VM).
@@ -76,7 +82,9 @@ spaces ignored.
 
 ## Examples
 
-**`HTTPRoute` that already lists its host names: publish them all:**
+**`HTTPRoute` that already lists its host names**
+
+The annotations publishes all hosts:
 
 ```yaml
 metadata:
@@ -87,7 +95,9 @@ spec:
     - headlamp.cluster-a.io
 ```
 
-**`HTTPRoute` without host names (matches any host): name it here:**
+**`HTTPRoute` without host names (matches any host)**
+
+Name the host to publish in the annotation:
 
 ```yaml
 metadata:
@@ -104,8 +114,6 @@ metadata:
 spec:
   type: NodePort
 ```
-
-or `kubectl annotate httproute headlamp -n headlamp desktop-kubernetes.io/hostname=`.
 
 ## Cluster domain
 
@@ -144,20 +152,20 @@ sudo dtkhostsync/dtkhostsync-install
 ```
 
 This installs `/usr/local/lib/dtkhostsync/dtkhostsync.py`,
-`/etc/dtkhostsync/config.yaml` (kept if it exists) and the systemd unit
-`dtkhostsync`, then starts it. Logs go to the journal: `journalctl -u
-dtkhostsync -f`. Run it again after pulling a new version. `sudo
-dtkhostsync/dtkhostsync-install --remove` stops and removes it.
+`/etc/dtkhostsync/config.yaml`, and the systemd unit `dtkhostsync`, then starts
+it. Logs go to the journal: `journalctl -u dtkhostsync -f`. Run it again after
+pulling a new version. `sudo dtkhostsync/dtkhostsync-install --remove` stops and
+removes it.
 
 Then turn on `dtk`'s calls in `config.yaml`. Both `enabled: true` and `url`
-value are required:
+value are required. E.g.:
 
 ```yaml
 dtkhostsync:
   enabled: true
   url: http://127.0.0.1:5050
 k8s:
-  ingress-domain: cluster-a.io   # published too (see "Cluster domain")
+  ingress-domain: cluster-a.io   # always published
 ```
 
 ## Run from the command line
@@ -182,20 +190,24 @@ A server stopped with Ctrl-C leaves its blocks in place, as described above.
 
 ## REST API
 
-All on `http://127.0.0.1:<port>`. Bodies are JSON.
+The API serves on `http://127.0.0.1:<port>`. Bodies are JSON.
 
 | Request | Body | Does |
 |---|---|---|
 | `POST /v1/clusters/<name>` | `{"kubeconfig": "...", "ip": "...", "cluster-domain": "..."}` | Registers a new cluster (`dtk` create). `409` if it's already registered |
 | `PUT /v1/clusters/<name>` | same | Registers or re-registers (`dtk up`), e.g. with a new IP |
 | `DELETE /v1/clusters/<name>` | | Unregisters and removes the block (`dtk down`, `dtk delete`); also removes a leftover block of an unregistered cluster. `404` if neither exists |
-| `GET /v1/clusters` | | Registered clusters: kubeconfig, IP, cluster domain, status (`ok` or why the last read failed), names, conflicts, problems, time of the last successful read |
+| `GET /v1/clusters` | | Lists registered clusters: kubeconfig, IP, cluster domain, status (`ok` or why the last read failed), names, conflicts, problems, time of the last successful read |
 
-`kubeconfig` is required: an absolute path (the server, e.g. the systemd
-service, doesn't run in the caller's directory) to a file the server can read. `ip` defaults to
-the address in the kubeconfig's `server:` (for desktop-kubernetes, the
-controller VM). `cluster-domain` is optional. Registering reads the cluster at
-once and answers with the cluster's entry.
+JSON Body:
+
+- `kubeconfig` is required to register a new cluster and must be an absolute
+   path. The server - when running as a systemd service - doesn't run in the
+   caller's directory).
+- `ip` defaults to the address in the kubeconfig's `server:` (for
+   desktop-kubernetes, the controller VM).
+- `cluster-domain` is optional. Registering reads the cluster at once and
+   answers with the cluster's entry.
 
 ```shell
 curl -s -X PUT http://127.0.0.1:5050/v1/clusters/cluster-a \
@@ -227,3 +239,5 @@ cd dtkhostsync && python3 -m unittest -v
 Unit tests for the publishing rules and the hosts file handling, and end-to-end
 tests that run the server against fake Kubernetes API servers and a temporary
 hosts file (no root, no cluster needed).
+
+[configuration]: configuration.md

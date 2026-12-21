@@ -171,14 +171,15 @@ The third add-on should be **one of**:
   - name: istio
 ```
 
-> I suppose both could be installed but - I've never tested that.
+!!! Important
+    You can only run one gateway controller in any given cluster.
 
 After these three, all other Add-ons are pretty much optional.
 
 Add-ons install in the order they're listed in `config.yaml`, so an add-on must
 come after the add-ons it needs. In particular, with `istio` configured with
-`tls: 1way` or `tls: mtls`, list `cert-manager` **before** `istio` because istio
-expects a `cert-manager` `ClusterIssuer`:
+`tls: 1way` or `tls: mtls`, `cert-manager` must appear **before** `istio`
+because istio expects a `cert-manager` `ClusterIssuer`:
 
 ```yaml
   - name: cert-manager
@@ -192,10 +193,10 @@ Here are dependencies:
 
 | Add-On | Depends On | Dep. Type |Comment |
 |--------|------------|-----------|--------|
-| istio | coredns | Required | Istio makes the cluster hostname resolve in-cluster through the coredns add-on's `coredns-custom` `ConfigMap` import |
-| istio | cert-manager | Optional | If istio is configured for `tls`: `1way` (or `mtls`), then requires cert-manager for Gateway cert provisioning |
-| headlamp | istio, or nginx-gateway-fabric | Required | Provisions a Gateway for external access to the UI |
-| mock-oauth2-server | istio, or nginx-gateway-fabric | Required | Provisions a Gateway for external access to the UI |
+| istio & nginx-gateway-fabric | coredns | Required | Both make the cluster hostname resolve in-cluster through the coredns add-on's `coredns-custom` `ConfigMap` import |
+| istio & nginx-gateway-fabric | cert-manager | Optional | If configured for `tls`: `1way` (or `mtls`), then requires cert-manager for Gateway cert provisioning |
+| headlamp | istio, or nginx-gateway-fabric | Optional | Provisions a Gateway for external access to the UI |
+| mock-oauth2-server | istio, or nginx-gateway-fabric | Optional | Provisions a Gateway for external access to the UI |
 | ociregistry | istio, or nginx-gateway-fabric | Optional | If external access enabled, then provision a Gateway to serve the registry for external consumers |
 | kube-prometheus-stack | metrics-server | Required | Node metrics |
 

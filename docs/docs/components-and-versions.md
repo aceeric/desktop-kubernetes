@@ -12,9 +12,9 @@ corresponding version variable (e.g. `K8S_VER` or `GUEST_ADDITIONS_VER`) in the
 `artifacts` file. The install different Add-On versions, modify the version
 constant in the relevant Add-On `install` script. (More on that below.)
 
-> [!NOTE]
-> This shows what I've tested with. Most likely, minor version differences will
-> still work with _Desktop Kubernetes_.
+!!! Note
+    This shows what I've tested with. Most likely, minor version differences will
+    still work with _Desktop Kubernetes_.
 
 ## Components
 
@@ -33,7 +33,7 @@ The categories are:
 | Host | genisoimage (used to create a VirtualBox kickstart ISO) | 1.1.11 | Yes | - |
 | Host | Virtual Box / VBoxManage | 7.0.10 | Yes | - |
 | Host | helm | v4.1.1 | - | - |
-| Host | kubectl (client only) | v1.37.0 | - | - |
+| Host | kubectl (client only) | v1.38.0 | - | - |
 | Host | curl | 8.5.0 | - | - |
 | Host | yq | 4.40.5 | - | - |
 | Host | virt-install / virt-clone | 4.1.0 | - | Yes |
