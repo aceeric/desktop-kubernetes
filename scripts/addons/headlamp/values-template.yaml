@@ -16,8 +16,11 @@ httpRoute:
           port: 80
           weight: 1
       filters:
+        # set, not add: add appends to an Authorization header the browser
+        # already sends (e.g. a token Headlamp stored for this origin), and
+        # Headlamp uses the browser's
         - requestHeaderModifier:
-            add:
+            set:
               - name: Authorization
                 value: "Bearer 18bb628a-9f6c-4cc6-aae3-3bf15a89ff62"
           type: RequestHeaderModifier
