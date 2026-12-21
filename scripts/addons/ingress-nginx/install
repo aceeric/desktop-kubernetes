@@ -5,7 +5,7 @@
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 # and the add-on's own: ssl_passthrough
 if ! vars=$(xec addon-config $config ingress-nginx\
        .cluster.admin-kubeconfig); then

@@ -3,20 +3,20 @@
 # Helm-installs the kube-prometheus stack.
 #
 # With a gateway add-on enabled (istio or nginx-gateway-fabric), Grafana and
-# Prometheus are also published on its Gateway, like headlamp:
+# Prometheus are also published on its Gateway:
 #
 #   http(s)://<hostname>/grafana
 #   http(s)://<hostname>/prometheus
 #
-# and then serve under those paths, on their NodePorts too
+# ...and then serve under those paths, on their NodePorts too
 # (http://<node>:30300/grafana, http://<node>:30900/prometheus). If no gateway
 # controller installed, then they serve on http://<node>:30300 and
-# http://<node>:30900
+# http://<node>:30900 without paths.
 #
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config kube-prometheus-stack\
        .cluster.admin-kubeconfig\
        .k8s.containerized-cplane\
@@ -25,7 +25,7 @@ if ! vars=$(xec addon-config $config kube-prometheus-stack\
 fi
 eval "$vars"
 
-CHART_VER=94.5.0
+CHART_VER=96.9.1
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -36,7 +36,7 @@ xec download-obj --url=$url --dest=$tgz
 endpoint=$(kubectl --kubeconfig $cluster_admin_kubeconfig get node  -l node-role.kubernetes.io/controller\
   -o json | jq -r '.items[].status.addresses[] | select(.type=="InternalIP").address')
 
-# Control plane components that don't run as pods (systemd services) are
+# control plane components that don't run as pods (systemd services) are
 # scraped through EndpointSlices this script creates (below), rather than the
 # v1 Endpoints the chart creates from kube*.endpoints values: v1 Endpoints is
 # deprecated since Kubernetes 1.33 and the API server warns on every apply.
@@ -44,21 +44,26 @@ endpoint=$(kubectl --kubeconfig $cluster_admin_kubeconfig get node  -l node-role
 # (serviceDiscoveryRole), which then also applies to every ServiceMonitor, and
 # the operator to publish the kubelets as EndpointSlices too (values.yaml).
 #
-# The chart's Service for each component is still created; with no
+# the chart's Service for each component is still created; with no
 # kube*.endpoints value it also gets a pod selector, which matches nothing for
 # a systemd component, so Kubernetes adds an empty EndpointSlice beside ours.
 
 systemd_components=()
-[[ "$k8s_containerized_cplane" == *etcd* || "$k8s_containerized_cplane" == all ]] ||\
-  systemd_components+=(kube-etcd)
-[[ "$k8s_containerized_cplane" == *kube-scheduler* || "$k8s_containerized_cplane" == all ]] ||\
-  systemd_components+=(kube-scheduler)
-[[ "$k8s_containerized_cplane" == *kube-controller-manager* || "$k8s_containerized_cplane" == all ]] ||\
-  systemd_components+=(kube-controller-manager)
 
-# Routes for Grafana and Prometheus on the Gateway of the gateway add-on
-# that's enabled, if any (gw-namespace), with each serving under its path:
-# routes.yaml, filled in; routes-empty.yaml with no gateway add-on.
+if [[ "$k8s_containerized_cplane" != *etcd* && "$k8s_containerized_cplane" != all ]]; then
+  systemd_components+=(kube-etcd)
+fi
+if [[ "$k8s_containerized_cplane" != *kube-scheduler* && "$k8s_containerized_cplane" != all ]]; then
+  systemd_components+=(kube-scheduler)
+fi
+if [[ "$k8s_containerized_cplane" != *kube-controller-manager* && "$k8s_containerized_cplane" != all ]]; then
+  systemd_components+=(kube-controller-manager)
+fi
+
+# If a Gateway is running, create Routes for Grafana and Prometheus on that
+# Gateway with each serving under its path (routes-template.yaml > routes.yaml.)
+# or routes-empty.yaml if no GWAPI controller in which case Grafana and
+# Prometheus are reachable on the NodePort service in values.
 
 gw_ns=$(xec gw-namespace $config)
 
@@ -79,34 +84,24 @@ helm upgrade --install kube-prometheus $tgz\
   --values $route_values\
   --wait
 
-# Replace the EndpointSlices this script made before (the set of systemd
-# components can change) with one per systemd component: the controller's IP,
-# on the ports of the chart's Service (found by its jobLabel), named the same
-# so the ServiceMonitor's port matches.
+# replace the EndpointSlices from a prior helm install (the set of systemd
+# components can change) with one per systemd component, from
+# endpointslice-template.yaml: the controller's IP on the port of the chart's
+# Service for the component (found by its jobLabel).
 
 kubectl --kubeconfig $cluster_admin_kubeconfig -n kube-system delete endpointslice\
   -l endpointslice.kubernetes.io/managed-by=desktop-kubernetes --ignore-not-found
 
+endpoint_ip=$(head -n 1 <<< "$endpoint")
+
 for component in "${systemd_components[@]}"; do
-  kubectl --kubeconfig $cluster_admin_kubeconfig -n kube-system get service\
-    -l jobLabel=$component,release=kube-prometheus -o json |\
-    jq --arg ips "$endpoint" '
-      .items[0] as $svc |
-      {
-        apiVersion: "discovery.k8s.io/v1",
-        kind: "EndpointSlice",
-        metadata: {
-          name: ($svc.metadata.name + "-dtk"),
-          namespace: "kube-system",
-          labels: {
-            "kubernetes.io/service-name": $svc.metadata.name,
-            "endpointslice.kubernetes.io/managed-by": "desktop-kubernetes"
-          }
-        },
-        addressType: "IPv4",
-        ports: [$svc.spec.ports[] | {name, protocol, port: .targetPort}],
-        endpoints: [$ips | split("\n")[] | select(. != "") |
-          {addresses: [.], conditions: {ready: true}}]
-      }' |\
+  read -r service_name port_name port < <(kubectl --kubeconfig $cluster_admin_kubeconfig\
+    -n kube-system get service -l jobLabel=$component,release=kube-prometheus\
+    -o jsonpath='{.items[0].metadata.name} {.items[0].spec.ports[0].name} {.items[0].spec.ports[0].targetPort}')
+  sed -e "s|SERVICE_NAME|$service_name|g"\
+      -e "s|PORT_NAME|$port_name|g"\
+      -e "s|PORT|$port|g"\
+      -e "s|ENDPOINT_IP|$endpoint_ip|g"\
+      $script_dir/endpointslice-template.yaml |\
     kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
 done

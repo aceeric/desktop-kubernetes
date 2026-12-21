@@ -10,14 +10,14 @@ set -e
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config mock-oauth2-server\
        .cluster.admin-kubeconfig); then
   exit 1
 fi
 eval "$vars"
 
-IMAGE_VER=7.0.2
+IMAGE_VER=8.1.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

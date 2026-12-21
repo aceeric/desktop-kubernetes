@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 #
-# The TLS assets of a gateway add-on's Gateway "dtk-gateway" (istio,
-# nginx-gateway-fabric). Usage:
+# Creates a cert-manager Certificate named `dtk-gateway-tls` which causes a
+# secret of the same name to be created containing server certs for TLS
+# termination. Both the GWAPI controllers expect this secret and ref it in the
+# `tls` keys of their Gateway specs (e.g.
+# `scripts/addons/istio/gateway-1way.yaml`.)
+#
+# Usage:
 #
 #   gateway-tls <config.yaml> <add-on name> <gateway namespace> <none|1way|mtls>
 #
@@ -32,7 +37,7 @@ tls_mode=$4
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config -\
        .cluster.admin-kubeconfig\
        .k8s.ingress-domain\

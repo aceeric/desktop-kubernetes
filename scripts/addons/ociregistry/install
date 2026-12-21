@@ -8,11 +8,11 @@ set -e
 
 config=$1
 
-CHART_VER=2.3.0
+CHART_VER=2.4.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Settings from config.yaml: all of the add-on's own (persistence_enabled,
+# settings from config.yaml: all of the add-on's own (persistence_enabled,
 # persistence_sclass, persistence_storage, http_route,
 # containerd_mirror_enabled, image_path; see
 # config-schema/addons/ociregistry.schema.json), and these (see
@@ -62,7 +62,7 @@ if [[ "$containerd_mirror_enabled" == "true" ]]; then
 fi
 
 sed -e "s|GWNAMESPACE|$gw_ns|g"\
-    -e "s|HTTP_ROUTE|$http_route|g"\
+    -e "s|HTTP_ROUTE_ENABLED|$http_route|g"\
     -e "s|INGRESS_DOMAIN|$k8s_ingress_domain|g"\
     -e "s|PS_ENABLED|$persistence_enabled|g"\
     -e "s|PS_SCLASS|$persistence_sclass|g"\

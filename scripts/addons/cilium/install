@@ -5,7 +5,7 @@
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config cilium\
        .cluster.admin-kubeconfig\
        .virt\

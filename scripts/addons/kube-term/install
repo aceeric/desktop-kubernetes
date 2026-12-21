@@ -2,7 +2,7 @@
 #
 # Helm-installs kube-term (https://github.com/aceeric/kube-term), a browser
 # terminal with kubectl, helm and k9s, in per-session mode with basic auth:
-# user "admin", password "dtk", role devops (cluster-admin). After
+# user "admin", password "dtk", role "devops" (cluster-admin). After
 # installation, access it on:
 #
 # http(s)://<hostname>/terminal
@@ -15,14 +15,14 @@ set -e
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config kube-term\
        .cluster.admin-kubeconfig); then
   exit 1
 fi
 eval "$vars"
 
-CHART_VER=1.1.0
+CHART_VER=1.3.1
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

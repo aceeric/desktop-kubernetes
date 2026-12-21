@@ -1,0 +1,25 @@
+# The EndpointSlice ./install creates for a control plane component that runs
+# as a systemd service, so Prometheus (serviceDiscoveryRole: EndpointSlice)
+# scrapes it through the chart's Service for it. The kubernetes.io/service-name
+# label attaches it to that Service; the slice's own name doesn't matter.
+# ./install replaces SERVICE_NAME, PORT_NAME and PORT (from the chart's
+# Service: its name, and its port's name and targetPort, so the
+# ServiceMonitor's port matches) and ENDPOINT_IP (the controller's IP).
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: SERVICE_NAME-dtk
+  namespace: kube-system
+  labels:
+    kubernetes.io/service-name: SERVICE_NAME
+    endpointslice.kubernetes.io/managed-by: desktop-kubernetes
+addressType: IPv4
+ports:
+  - name: PORT_NAME
+    protocol: TCP
+    port: PORT
+endpoints:
+  - addresses:
+      - ENDPOINT_IP
+    conditions:
+      ready: true

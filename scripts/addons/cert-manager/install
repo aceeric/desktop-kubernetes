@@ -22,14 +22,14 @@ set -e
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config cert-manager\
        .cluster.admin-kubeconfig); then
   exit 1
 fi
 eval "$vars"
 
-CHART_VER=v1.21.3
+CHART_VER=v1.22.0
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 url=https://charts.jetstack.io/charts/cert-manager-$CHART_VER.tgz

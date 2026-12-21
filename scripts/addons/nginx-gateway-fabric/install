@@ -12,7 +12,7 @@ set -e
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 # and the add-on's own: tls (none, 1way or mtls; config-schema checks it)
 if ! vars=$(xec addon-config $config nginx-gateway-fabric\
        .cluster.admin-kubeconfig); then
@@ -20,8 +20,8 @@ if ! vars=$(xec addon-config $config nginx-gateway-fabric\
 fi
 eval "$vars"
 
-CHART_VER=2.9.1
-CRDS_VER=1.7.0
+CHART_VER=2.9.2
+CRDS_VER=1.7.1
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -70,7 +70,7 @@ helm upgrade --install nginx-gateway-fabric $DTKBASE/binaries/$tarball\
   "${tls_values[@]}"\
   --wait
 
-# Certificates for the https listeners (and, for mtls, the client CA), shared
+# certificates for the https listeners (and, for mtls, the client CA), shared
 # with the istio add-on: scripts/addons/helpers/gateway-tls.
 
 xec gateway-tls $config nginx-gateway-fabric nginx-gateway $tls
@@ -84,7 +84,7 @@ kubectl --kubeconfig $cluster_admin_kubeconfig\
   -n nginx-gateway wait gateway/dtk-gateway\
   --for=condition=Programmed --timeout=300s
 
-# In-cluster DNS for the ingress domain and the names under it, shared with
+# in-cluster DNS for the ingress domain and the names under it, shared with
 # the istio add-on: scripts/addons/helpers/gateway-dns.
 
 xec gateway-dns $config dtk-gateway-nginx.nginx-gateway.svc.cluster.local

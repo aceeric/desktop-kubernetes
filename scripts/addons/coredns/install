@@ -2,19 +2,21 @@
 #
 # Helm-installs CoreDNS. Via the values.yaml, configures CoreDNS with the
 # "import" plugin to be able to hot load Corefile config settings from a
-# ConfigMap named coredns-custom in the coredns install namespace.
+# ConfigMap named coredns-custom in the coredns install namespace. This will be
+# used by the two Gateway controllers (istio, nginx-gateway-fabric) to add a
+# coredns rewrite so that the cluster domain (e.g. dtk.io) resolves in-cluster.
 #
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config coredns\
        .cluster.admin-kubeconfig); then
   exit 1
 fi
 eval "$vars"
 
-CHART_VER=1.50.8
+CHART_VER=1.50.10
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 url=https://github.com/coredns/helm/releases/download/coredns-$CHART_VER/coredns-$CHART_VER.tgz

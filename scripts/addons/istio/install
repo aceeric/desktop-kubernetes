@@ -12,7 +12,7 @@ set -e
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 # and the add-on's own: tls (none, 1way or mtls; config-schema checks it)
 if ! vars=$(xec addon-config $config istio\
        .cluster.admin-kubeconfig); then
@@ -21,7 +21,7 @@ fi
 eval "$vars"
 
 CHART_VER=1.30.9
-CRDS_VER=1.7.0
+CRDS_VER=1.7.1
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -32,17 +32,6 @@ for chart in base istiod; do
   url=https://istio-release.storage.googleapis.com/charts/$chart-$CHART_VER.tgz
   xec download-obj --url=$url --dest=$DTKBASE/binaries/istio-$chart-$CHART_VER.tgz
 done
-
-# validate tls mode
-
-case "$tls" in
-  none|1way|mtls)
-    ;;
-  *)
-    echo "istio: invalid tls '$tls' in $config (expected none, 1way or mtls)" >&2;
-    exit 1
-    ;;
-esac
 
 # install CRDs
 
@@ -74,12 +63,12 @@ helm upgrade --install istiod $DTKBASE/binaries/istio-istiod-$CHART_VER.tgz\
   --values $script_dir/values-istiod.yaml\
   --wait
 
-# Gateway
+# gateway
 
 kubectl --kubeconfig $cluster_admin_kubeconfig create namespace istio-ingress --dry-run=client -o yaml |\
   kubectl --kubeconfig $cluster_admin_kubeconfig apply -f -
 
-# Certificates for the https listeners (and, for mtls, the client CA), shared
+# certificates for the https listeners (and, for mtls, the client CA), shared
 # with the nginx-gateway-fabric add-on: scripts/addons/helpers/gateway-tls.
 
 xec gateway-tls $config istio istio-ingress $tls
@@ -94,7 +83,7 @@ kubectl --kubeconfig $cluster_admin_kubeconfig\
   -n istio-ingress wait gateway/dtk-gateway\
   --for=condition=Programmed --timeout=300s
 
-# In-cluster DNS for the ingress domain and the names under it, shared with
+# in-cluster DNS for the ingress domain and the names under it, shared with
 # the nginx-gateway-fabric add-on: scripts/addons/helpers/gateway-dns.
 
 xec gateway-dns $config dtk-gateway-istio.istio-ingress.svc.cluster.local

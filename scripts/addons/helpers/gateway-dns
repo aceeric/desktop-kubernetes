@@ -23,7 +23,7 @@ set -e
 config=$1
 service=$2
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config -\
        .cluster.admin-kubeconfig\
        .k8s.ingress-domain); then

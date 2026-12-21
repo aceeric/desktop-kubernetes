@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 #
-# Helm-installs headlamp. Hard-wires the static cluster token into the auth header
-# so you can automatically log in. After installation, access Headlamp on:
+# Helm-installs headlamp. Hard-wires the static cluster token into the auth
+# header so you can automatically log in. After installation, access Headlamp
+# on:
 #
 # http://<hostname>/headlamp
 #
-# The route is on the Gateway of the gateway add-on that's enabled (istio or
-# nginx-gateway-fabric); with neither, there's no route.
+# Attaches the generated HTTPRoute to the Gateway of the enabled gateway add-on
+# (istio or nginx-gateway-fabric). If no gateway controller then no route...
 #
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config headlamp\
        .cluster.admin-kubeconfig); then
   exit 1

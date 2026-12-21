@@ -24,11 +24,6 @@ fi
   echo -n "coredns ${ver#*=} "
   curl --silent "https://api.github.com/repos/coredns/helm/releases/latest" | jq -r ".tag_name" | sed 's/^coredns-//'
 
-  ver=$(grep CHART_VER= scripts/addons/external-dns/install)
-  echo -n "external-dns ${ver#*=} "
-  curl --silent "https://github.com/kubernetes-sigs/external-dns/releases" | grep -oE 'external-dns-helm-chart-[0-9]+\.[0-9]+\.[0-9]+' |\
-    head -n1 | sed 's/^external-dns-helm-chart-//'
-
   ver=$(grep CHART_VER= scripts/addons/headlamp/install)
   echo -n "headlamp ${ver#*=} "
   curl --silent "https://api.github.com/repos/kubernetes-sigs/headlamp/releases/latest" | jq -r ".tag_name"

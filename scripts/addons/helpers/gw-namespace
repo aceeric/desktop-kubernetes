@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
-# Prints the namespace of the cluster's Gateway "dtk-gateway", which add-ons
-# attach their HTTPRoutes to, from the gateway add-on enabled in config.yaml:
+# Prints the namespace of the cluster's Gateway (hard-coded with name
+# "dtk-gateway"), which add-ons attach their HTTPRoutes to, from the gateway
+# add-on enabled in config.yaml:
 #
 #   istio                 istio-ingress
 #   nginx-gateway-fabric  nginx-gateway

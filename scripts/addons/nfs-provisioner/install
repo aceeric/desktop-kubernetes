@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 #
 # Helm-installs kubernetes nfs subdir external provisioner. Also yum-installs
-# nfs-utils.
+# nfs-utils on the controller VM.
 #
 
 set -e
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config nfs-provisioner\
        .cluster.admin-kubeconfig\
        .cluster.priv-key\

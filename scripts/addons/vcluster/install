@@ -8,7 +8,7 @@ exit 1
 
 config=$1
 
-# Settings from config.yaml (scripts/addons/helpers/addon-config)
+# settings from config.yaml (scripts/addons/helpers/addon-config)
 if ! vars=$(xec addon-config $config vcluster\
        .cluster.admin-kubeconfig); then
   exit 1

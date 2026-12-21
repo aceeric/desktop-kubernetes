@@ -1,17 +1,28 @@
 # Components and Versions
 
-This project has been tested with the tools, components and versions shown in the tables below. Where the _Category_ column says _host_ - you are responsible to install those. This project tries not to alter your environment and so this project will use whatever is present and will not mutate your system. Everything else in the table is downloaded by the project but is only installed into the VMs created by the project.
+This project has been tested with the tools, components and versions shown in
+the tables below. Where the _Category_ column says _host_ - you are responsible
+to install those. This project tries not to alter your environment and so this
+project will use whatever is present and will not mutate your system. Everything
+else in the table is downloaded by the project but is only installed into the
+VMs created by the project.
 
-To install with different Kubernetes component versions, change the corresponding version variable (e.g. `K8S_VER` or `GUEST_ADDITIONS_VER`) in the `artifacts` file. The install different Add-On versions, modify the version constant in the relevant Add-On `install` script. (More on that below.)
+To install with different Kubernetes component versions, change the
+corresponding version variable (e.g. `K8S_VER` or `GUEST_ADDITIONS_VER`) in the
+`artifacts` file. The install different Add-On versions, modify the version
+constant in the relevant Add-On `install` script. (More on that below.)
 
-> This shows what I've tested with. Most likely, minor version differences will still work with _Desktop Kubernetes_.
+> [!NOTE]
+> This shows what I've tested with. Most likely, minor version differences will
+> still work with _Desktop Kubernetes_.
 
 ## Components
 
 The categories are:
 
 1. **Host:** These tools must be installed on your desktop (by you.)
-2. **Guest VM:**  These are installed by _Desktop Kubernetes_ into the Guest VMs that make up the cluster.
+2. **Guest VM:**  These are installed by _Desktop Kubernetes_ into the Guest VMs
+   that make up the cluster.
 3. **Kubernetes:** These run Kubernetes in the Guest VMs.
 
 | Category | Component | Version | VirtualBox Only | KVM Only |
@@ -47,30 +58,32 @@ The categories are:
 
 ## Add-ons
 
-To install different add-on versions change the version in the `scripts/addons` directory. (Version updates sometimes require `values.yaml` changes and other tweaks to the install logic.)
+To install different add-on versions change the version in the `scripts/addons`
+directory. (Version updates sometimes require `values.yaml` changes and other
+tweaks to the install logic.)
 
 | Add-on                              | Chart Version | Note |
 |-|-|-|
 | Calico networking (Tigera Operator) | v3.33.1 ||
-| Cert Manager                        | v1.21.3 ||
+| Cert Manager                        | v1.22.0 ||
 | Cilium networking                   | 1.20.5  ||
-| CoreDNS                             | 1.50.8  ||
-| External DNS                        | 1.24.0  ||
+| CoreDNS                             | 1.50.10 ||
 | Headlamp                            | 0.46.0  |(2)|
 | Ingress NGINX Controller            | 4.14.1  |(1)|
 | Istio                               | 1.30.9  ||
-| Kube Prometheus Stack               | 94.5.0 ||
-| Kube-term                           | 1.1.0   ||
+| Kube Prometheus Stack               | 96.9.1  ||
+| Kube-term                           | 1.3.1   |(2)|
 | Kubernetes Dashboard                | 7.14.0  |(1)|
 | Metrics Server                      | 3.14.0  ||
-| Mock Oauth2 Server                  | 7.0.2   ||
+| Mock Oauth2 Server                  | 8.1.0   |(2)|
 | NFS Subdir External Provisioner     | 4.0.18  ||
-| Nginx Gateway Fabric                | 2.9.1   ||
-| Ociregistry                         | 2.3.0   |(2)|
-| OpenEBS Local PV Provisioner        | 4.6.1   ||
+| Nginx Gateway Fabric                | 2.9.2   ||
+| Ociregistry                         | 2.4.0   |(2)|
+| OpenEBS Local PV Provisioner        | 4.6.0   ||
 | Vcluster                            | 0.36.1  ||
 
 Notes:
 
 1. Deprecated
-2. Requires Gateway API CRDs (installed by Nginx Gateway Fabric or Istio add-on)
+2. Requires a Gateway controller for cluster-external access (_Nginx Gateway
+   Fabric_ or _Istio_)

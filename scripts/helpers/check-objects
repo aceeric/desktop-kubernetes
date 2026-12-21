@@ -9,7 +9,7 @@
 if [[ "$1" == "files" ]]; then
   ADDON_FILES=""
   while read scriptfile; do
-    envvar=$(grep _VER= $scriptfile)
+    envvar=$(grep -E '^(IMAGE_VER=|CHART_VER=)' $scriptfile)
     envvar_nm=$(echo $envvar | cut -d= -f1)
     envvar_val=$(echo $envvar | cut -d= -f2)
     url=$(grep  '^url=' $scriptfile | sed "s/\$$envvar_nm/$envvar_val/g" | cut -d= -f2)
@@ -42,13 +42,14 @@ if [[ "$1" == "files" ]]; then
   done
 else
   ADDON_URLS=""
-  while read scriptfile; do
-    envvar=$(grep _VER= $scriptfile)
-    envvar_nm=$(echo $envvar | cut -d= -f1)
-    envvar_val=$(echo $envvar | cut -d= -f2)
-    url=$(grep  '^url=' $scriptfile | sed "s/\$$envvar_nm/$envvar_val/g" | cut -d= -f2)
-    ADDON_URLS="$ADDON_URLS $url"
-  done < <(find $DTKBASE/scripts/addons -name install | sort)
+  # this code doesn't work correctly
+  #while read scriptfile; do
+  #  envvar=$(grep -E '^(IMAGE_VER=|CHART_VER=)' $scriptfile)
+  #  envvar_nm=$(echo $envvar | cut -d= -f1)
+  #  envvar_val=$(echo $envvar | cut -d= -f2)
+  #  url=$(grep  '^url=' $scriptfile | sed "s/\$$envvar_nm/$envvar_val/g" | cut -d= -f2)
+  #  ADDON_URLS="$ADDON_URLS $url"
+  #done < <(find $DTKBASE/scripts/addons -name install | sort)
 
   for f in $ALMA8_ISO_DOWNLOAD\
     $ALMA9_ISO_DOWNLOAD\

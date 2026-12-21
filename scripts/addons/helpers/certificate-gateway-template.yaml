@@ -1,10 +1,10 @@
-# The gateway's https listeners' server certificate, issued by the
-# cert-manager add-on's ClusterIssuer dtk-ca-issuer (the desktop-kubernetes CA)
-# into Secret dtk-gateway-tls in the gateway's namespace, which the Gateway
-# references. Applied by gateway-tls (for the istio and nginx-gateway-fabric
-# add-ons) with tls: 1way or mtls, after filling in the gateway's namespace,
-# the cluster's k8s.ingress-domain and the controller's host name and IP (the
-# IP list is left empty if the IP isn't known).
+# The gateway's https listeners' server certificate, issued by the cert-manager
+# add-on's ClusterIssuer `dtk-ca-issuer` (the desktop-kubernetes CA) into Secret
+# `dtk-gateway-tls` in the gateway's namespace, which the Gateway references.
+# Applied by script `gateway-tls` (for the istio and nginx-gateway-fabric
+# add-ons) with tls (1way or mtls), after filling in the gateway's namespace,
+# the cluster's k8s.ingress-domain and the controller's host name and IP (the IP
+# list is left empty if the IP isn't known).
 #
 # cert-manager renews it before it expires (default lifetime 90 days), and the
 # gateway picks up the renewed Secret without restarting anything.

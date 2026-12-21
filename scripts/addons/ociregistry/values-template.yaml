@@ -1,5 +1,5 @@
 httpRoute:
-  enabled: HTTP_ROUTE
+  enabled: HTTP_ROUTE_ENABLED
   annotations:
     desktop-kubernetes.io/hostname: ""
   parentRefs:
