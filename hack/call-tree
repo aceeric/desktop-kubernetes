@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+#
+# Prints dtk's script call tree, found statically from the scripts' text:
+# every script that could run, starting at dtk. Run from the repo root:
+#
+#   hack/call-tree [--all] [script]       # default script: dtk
+#
+# It follows dtk's calling conventions:
+#
+#   xec name, xec dir/name   resolved like xec does (find under scripts/)
+#   xec $virt/name           both scripts/kvm/name and scripts/virtualbox/name
+#   $DTKBASE/scripts/...     a script run (or sourced) by path
+#   $script_dir/name         a script next to the caller (e.g. ./upstream)
+#   $script_dir/$addon/install  (install-addons) every add-on's install
+#   $DTKBASE/scripts/addons/*/upstream  (check-objects) every add-on's upstream
+#   source / .               a sourced file: its calls count as the caller's
+#   scp ... $script_dir/name ...  copied to a VM and run there (marked)
+#
+# Each line shows the script and, in brackets, the caller's line numbers (and
+# for dtk, its operations). A script already shown is marked "(above)" and
+# not expanded again. Without --all, the small helpers that many scripts call
+# (QUIET below: parseargs, get-vm-ip, wait-vm, each add-on's upstream, ...)
+# are left out, as design.md does.
+#
+
+import os
+import re
+import signal
+import sys
+
+# quiet when piped into head
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)
+
+ROOT = os.getcwd()
+SCRIPTS = os.path.join(ROOT, "scripts")
+# small helpers called from many places: shown only with --all
+QUIET = {"parseargs", "retry", "elapsed", "show-usage", "wait-vm", "get-vm-ip",
+         "addon-config", "gw-namespace", "gateway-exclusive", "upstream"}
+
+ALL = "--all" in sys.argv
+args = [a for a in sys.argv[1:] if a != "--all"]
+START = args[0] if args else "dtk"
+
+# every file under scripts/, by name, for xec-style lookup
+by_name = {}
+for d, _, files in os.walk(SCRIPTS):
+    for f in files:
+        by_name.setdefault(f, []).append(os.path.join(d, f))
+
+
+def rel(path):
+    return os.path.relpath(path, ROOT)
+
+
+def xec_resolve(arg):
+    """The files xec would run for arg (a name, or dir/name)."""
+    if "$virt/" in arg:
+        name = arg.split("/", 1)[1]
+        return [p for v in ("kvm", "virtualbox") for p in xec_resolve(f"{v}/{name}")]
+    if "/" in arg:
+        d, name = arg.rsplit("/", 1)
+        return [p for p in by_name.get(name, []) if os.path.basename(os.path.dirname(p)) == d]
+    return by_name.get(arg, [])
+
+
+def strip_comment(line):
+    """The line without a trailing # comment (not inside quotes or ${#...})."""
+    out, quote = [], None
+    for i, ch in enumerate(line):
+        if quote:
+            if ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "#" and (i == 0 or line[i - 1] in " \t;"):
+            break
+        out.append(ch)
+    return "".join(out)
+
+
+XEC = re.compile(r"\bxec\s+([^\s;|&)`\"'\\]+)")
+BYPATH = re.compile(r"\$\{?DTKBASE\}?/(scripts/[A-Za-z0-9_./-]+|artifacts)")
+SCRIPTDIR = re.compile(r"\$\{?script_dir\}?/([A-Za-z0-9_.$-]+(?:/[A-Za-z0-9_.-]+)?)")
+SOURCE = re.compile(r"(?:^|[\s;&(])(?:source|\.)\s+\"?\$\{?DTKBASE\}?/([A-Za-z0-9_./-]+)")
+CASE = re.compile(r"^\s*([a-z][a-z|-]*)\)\s*$")
+
+
+def calls(path, seen_sources=()):
+    """[(target path, kind, line, operation)] the script at path makes."""
+    out = []
+    try:
+        lines = open(path, errors="replace").read().splitlines()
+    except OSError:
+        return out
+    if lines and "python" in lines[0]:
+        return out
+    here = os.path.dirname(path)
+    operation = None
+    for n, raw in enumerate(lines, 1):
+        line = strip_comment(raw)
+        m = CASE.match(line)
+        if m and os.path.basename(path) == "dtk":
+            operation = m.group(1)
+        if not line.strip():
+            continue
+        for m in SOURCE.finditer(line):
+            target = os.path.join(ROOT, m.group(1))
+            if os.path.isfile(target) and target not in seen_sources:
+                out.append((target, "source", n, operation))
+                # a sourced file's calls are the caller's
+                out += [(t, k, n, operation) for t, k, _, _ in calls(target, seen_sources + (target,))]
+        for m in XEC.finditer(line):
+            arg = m.group(1)
+            if arg == "$0" or arg == "$1":
+                continue
+            for target in xec_resolve(arg):
+                out.append((target, "xec", n, operation))
+        for m in BYPATH.finditer(line):
+            target = os.path.join(ROOT, m.group(1))
+            if os.path.isfile(target) and not SOURCE.search(line):
+                out.append((target, "run", n, operation))
+        if "scripts/addons/*/upstream" in line:
+            for d in sorted(os.listdir(os.path.join(SCRIPTS, "addons"))):
+                t = os.path.join(SCRIPTS, "addons", d, "upstream")
+                if os.path.isfile(t):
+                    out.append((t, "add-on", n, operation))
+        for m in SCRIPTDIR.finditer(line):
+            name = m.group(1)
+            if name == "$addon/install":
+                for d in sorted(os.listdir(here)):
+                    t = os.path.join(here, d, "install")
+                    if os.path.isfile(t):
+                        out.append((t, "add-on", n, operation))
+                continue
+            target = os.path.join(here, name)
+            if os.path.isfile(target) and os.access(target, os.X_OK) and target != path:
+                # scp'd to a VM and run there, not on the desktop
+                out.append((target, "vm" if re.search(r"\bscp\b", line) else "run", n, operation))
+    return out
+
+
+def merged(path):
+    """calls(), one entry per target: its line numbers and operations, in order."""
+    result = {}
+    for target, kind, n, op in calls(path):
+        if os.path.realpath(target) == os.path.realpath(path):
+            continue
+        name = os.path.basename(target)
+        if not ALL and (name in QUIET or kind == "source" and name != "artifacts"):
+            continue
+        entry = result.setdefault(target, {"kind": kind, "lines": [], "ops": []})
+        if n not in entry["lines"]:
+            entry["lines"].append(n)
+        if op and op not in entry["ops"]:
+            entry["ops"].append(op)
+    return result
+
+
+shown = set()
+
+
+def tree(path, prefix="", stack=()):
+    children = merged(path)
+    items = list(children.items())
+    for i, (target, info) in enumerate(items):
+        last = i == len(items) - 1
+        where = "line " + ",".join(map(str, info["lines"]))
+        if info["ops"]:
+            where = "/".join(info["ops"]) + ", " + where
+        label = ("source " if info["kind"] == "source" else "") + rel(target)
+        if info["kind"] == "vm":
+            label += " (copied to the VM, runs there)"
+        repeat = target in shown or target in stack
+        print(f"{prefix}{'└─ ' if last else '├─ '}{label}  [{where}]{'  (above)' if repeat and merged(target) else ''}")
+        if not repeat:
+            shown.add(target)
+            tree(target, prefix + ("   " if last else "│  "), stack + (target,))
+
+
+start = os.path.join(ROOT, START)
+print(rel(start))
+tree(start)
