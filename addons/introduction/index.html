@@ -1,0 +1,1248 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://aceeric.github.io/desktop-kubernetes/addons/introduction/">
+      
+      
+        <link rel="prev" href="../../configuration/">
+      
+      
+        <link rel="next" href="../istio/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Introduction - Desktop Kubernetes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#add-ons" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Desktop Kubernetes" class="md-header__button md-logo" aria-label="Desktop Kubernetes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Desktop Kubernetes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Introduction
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/aceeric/desktop-kubernetes" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Desktop Kubernetes" class="md-nav__button md-logo" aria-label="Desktop Kubernetes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Desktop Kubernetes
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/aceeric/desktop-kubernetes" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quick-start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../command-line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Command Line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-Ons
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Add-Ons
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#add-on-install-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add-On install scripts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Add-On install scripts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upstream-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream artifacts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-configyaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading config.yaml
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#yaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Yaml
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-on-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add-On Order
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../istio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Istio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kube-term/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kube-term
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mock-oauth2-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mock OAuth2 Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nginx-gateway-fabric/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx Gateway Fabric
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ociregistry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ociregistry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dtkhostsync/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DTK Host Sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dtk-ca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingress CA Bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../components-and-versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components and Versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#add-on-install-scripts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add-On install scripts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Add-On install scripts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#upstream-artifacts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream artifacts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reading-configyaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading config.yaml
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#yaml" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Yaml
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-on-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add-On Order
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="add-ons">Add-Ons<a class="headerlink" href="#add-ons" title="Permanent link">&para;</a></h1>
+<p>The Add-ons are Helm workloads that are generally considered useful to a wide
+audience. (There are 1-2 Add-Ons that aren't Helm installs, but Helm is the
+general rule.)</p>
+<p><em>Desktop Kubernetes</em> supports Add-ons as follows:</p>
+<ol>
+<li>The <code>config.yaml</code> specifies an Add-On name.</li>
+<li>That Add-On name has to exactly match a subdirectory under the
+   <code>scripts/addons</code> directory.</li>
+<li>The CLI loops through all enabled add-ons and simply runs a script named
+   <code>install</code> in each such directory matching the name of the enabled Add-On.</li>
+<li>Order is important. (There's no dependency assertion mechanism.)</li>
+</ol>
+<p>Most Add-Ons are relatively straightforward to install and use. Others are
+somewhat complex and so the more complex Add-Ons get a sub-section here.</p>
+<h2 id="add-on-install-scripts">Add-On install scripts<a class="headerlink" href="#add-on-install-scripts" title="Permanent link">&para;</a></h2>
+<p>Each Add-On install script does the same things:</p>
+<ol>
+<li>Gets its upstream artifacts (chart, CRDs; if not already present on the
+   file system) from its <code>upstream</code> script, which pins their versions (see
+   "Upstream artifacts" below).</li>
+<li>Helm-installs the Add-On.</li>
+</ol>
+<p>Some Add-Ons are more complex because because the Add-On might require:</p>
+<ol>
+<li>Templating Helm values</li>
+<li>Manipulating the guest VMs. (E.g.: Calico requires copying a config file to
+   each host and restarting NetworkManager)</li>
+</ol>
+<p>For those you will see more logic in the Add-On <code>install</code> script. In general,
+the approach is for the main CLI <code>dtk</code> to know nothing about the Add-Ons except
+how to find the <code>install</code> script.</p>
+<p>See the <a href="../../components-and-versions/">Components and Versions</a> section for a list of the Add-Ons and
+versions.</p>
+<h3 id="upstream-artifacts">Upstream artifacts<a class="headerlink" href="#upstream-artifacts" title="Permanent link">&para;</a></h3>
+<p>An add-on's <code>upstream</code> script declares what it needs from upstream (its chart,
+or an image), with the versions, using <code>scripts/addons/helpers/upstream-lib</code>
+(e.g. <code>kube-term</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="nb">source</span><span class="w"> </span><span class="nv">$DTKBASE</span>/scripts/addons/helpers/upstream-lib<span class="w"> </span><span class="s2">"</span><span class="nv">$@</span><span class="s2">"</span>
+
+version<span class="w"> </span>chart_ver<span class="w"> </span><span class="m">1</span>.3.1
+helm_oci<span class="w"> </span>chart_tgz<span class="w"> </span>oci://ghcr.io/aceeric/charts/kube-term<span class="w"> </span><span class="nv">$chart_ver</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Artifact</th>
+<th>Cached in <code>binaries</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version VAR VALUE</code></td>
+<td>a version the install needs</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>http VAR URL [FILE]</code></td>
+<td>a file over HTTP(S), e.g. a chart tarball</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>helm_oci VAR URL VERSION</code></td>
+<td>a chart in an OCI registry</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>image VAR REF</code></td>
+<td>a container image the cluster pulls</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p><code>upstream upstreams</code> checks each artifact upstream (<code>./dtk verify upstreams</code>),
+<code>upstream files</code> checks the cache (<code>./dtk verify files</code>), and <code>upstream get</code>
+downloads what isn't cached and prints bash assignments, which the add-on's
+<code>install</code> evaluates (the same two steps as for <code>addon-config</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="k">if</span><span class="w"> </span>!<span class="w"> </span><span class="nv">vars</span><span class="o">=</span><span class="k">$(</span><span class="s2">"</span><span class="nv">$script_dir</span><span class="s2">/upstream"</span><span class="w"> </span>get<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<span class="k">fi</span>
+<span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="nv">$vars</span><span class="s2">"</span>
+helm<span class="w"> </span>upgrade<span class="w"> </span>--install<span class="w"> </span>kube-term<span class="w"> </span><span class="nv">$chart_tgz</span><span class="w"> </span>...
+</code></pre></div>
+<p>Downloads go through a temporary file, so a failed download is never cached.
+Registry checks use the registry API's anonymous token flow (public
+repositories on Docker Hub, ghcr.io and quay.io; just <code>curl</code> and <code>jq</code>).</p>
+<h3 id="reading-configyaml">Reading config.yaml<a class="headerlink" href="#reading-configyaml" title="Permanent link">&para;</a></h3>
+<p>An <code>install</code> script reads its settings in one call to
+<code>scripts/addons/helpers/addon-config</code>, which prints them as bash assignments.
+Every setting in the add-on's schema (<code>config-schema/addons/&lt;add-on&gt;.schema.json</code>)
+is printed without being asked for: its value in <code>config.yaml</code>, else its schema
+default. Settings from elsewhere in the file are listed in the call (e.g.
+<code>ociregistry</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="k">if</span><span class="w"> </span>!<span class="w"> </span><span class="nv">vars</span><span class="o">=</span><span class="k">$(</span>xec<span class="w"> </span>addon-config<span class="w"> </span><span class="nv">$config</span><span class="w"> </span>ociregistry<span class="se">\</span>
+<span class="w">       </span>.cluster.admin-kubeconfig<span class="se">\</span>
+<span class="w">       </span><span class="s1">'vm_names=.vms[].name'</span><span class="se">\</span>
+<span class="w">       </span>.k8s.ingress-domain<span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">  </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<span class="k">fi</span>
+<span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="nv">$vars</span><span class="s2">"</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Reads</th>
+<th>Variable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(every key in the add-on's schema, e.g. <code>persistence.enabled</code>)</td>
+<td>the add-on's own entry in <code>addons:</code></td>
+<td><code>persistence_enabled</code></td>
+</tr>
+<tr>
+<td><code>.k8s.ingress-domain</code></td>
+<td>the config root</td>
+<td><code>k8s_ingress_domain</code></td>
+</tr>
+<tr>
+<td><code>istio:tls</code></td>
+<td>another add-on's entry</td>
+<td><code>istio_tls</code></td>
+</tr>
+<tr>
+<td><code>.vms[0].name</code></td>
+<td>one list element</td>
+<td><code>vms_0_name</code></td>
+</tr>
+<tr>
+<td><code>'vm_names=.vms[].name'</code></td>
+<td>every list element, with an alias</td>
+<td>the array <code>vm_names</code></td>
+</tr>
+</tbody>
+</table>
+<p>Keys become variable name segments, with <code>.</code> and <code>-</code> becoming <code>_</code>. Any setting
+can add <code>=value</code>, a default that replaces the schema's (<code>config.yaml</code> still
+wins). An alias (<code>name=.path</code>, <code>name=addon:key</code>) is for where the derived name
+would read badly; for one of the add-on's own keys (<code>name=ociregistry:key</code>) it
+replaces that key's variable. Booleans come out as <code>true</code> and <code>false</code>, values
+are shell quoted, and a key that isn't in the schema is an error. Use the two
+steps shown: <code>eval "$(...)"</code> would lose the error.</p>
+<p>Every add-on reads its settings this way. The shared helpers in
+<code>scripts/addons/helpers</code>, which aren't add-ons, pass <code>-</code> as the add-on and get
+only what they list (e.g. <code>gw-namespace</code> lists <code>istio:enabled</code> and
+<code>nginx-gateway-fabric:enabled</code>).</p>
+<p>A new setting goes in the add-on's schema first: <code>dtk</code> checks <code>config.yaml</code>
+against the schemas when it starts (see Configuration).</p>
+<h2 id="yaml">Yaml<a class="headerlink" href="#yaml" title="Permanent link">&para;</a></h2>
+<p>All Add-Ons support the following:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">addons</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">the-addon-name</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span><span class="w"> </span><span class="c1"># or false</span>
+</code></pre></div>
+<blockquote>
+<p>omitting the addon entry is the same as <code>enabled: false</code>.</p>
+</blockquote>
+<p>Some Add-Ons support additional attributes. E.g.:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">addons</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ociregistry</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">http-route</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</code></pre></div>
+<p>Add-ons that publish an <code>HTTPRoute</code> (headlamp, kube-prometheus-stack,
+kube-term, mock-oauth2-server, ociregistry)
+attach it to the Gateway <code>dtk-gateway</code> of the gateway add-on that's enabled:
+<code>istio</code> (namespace <code>istio-ingress</code>) or <code>nginx-gateway-fabric</code> (namespace
+<code>nginx-gateway</code>). With neither enabled they create no route
+(<code>scripts/addons/helpers/gw-namespace</code>).</p>
+<p>Supported attributes will be in the <code>config.yaml</code> included with the project</p>
+<h2 id="add-on-order">Add-On Order<a class="headerlink" href="#add-on-order" title="Permanent link">&para;</a></h2>
+<p>All clusters require two Add-ons: 1) Network CNI, 2) CoreDNS. An Ingress Add-on
+(3) is common. The first addon should be <strong>one of</strong>:</p>
+<div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">calico</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cilium</span>
+</code></pre></div>
+<p>The second add-on should be:</p>
+<div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">coredns</span>
+</code></pre></div>
+<p>The third add-on should be <strong>one of</strong>:</p>
+<div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx-gateway-fabric</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">istio</span>
+</code></pre></div>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p>You can only run one gateway controller in any given cluster.</p>
+</div>
+<p>After these three, all other Add-ons are pretty much optional.</p>
+<p>Add-ons install in the order they're listed in <code>config.yaml</code>, so an add-on must
+come after the add-ons it needs. In particular, with <code>istio</code> configured with
+<code>tls: 1way</code> or <code>tls: mtls</code>, <code>cert-manager</code> must appear <strong>before</strong> <code>istio</code>
+because istio expects a <code>cert-manager</code> <code>ClusterIssuer</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cert-manager</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">istio</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">    </span><span class="nt">tls</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1way</span><span class="w"> </span><span class="c1"># or mtls</span>
+</code></pre></div>
+<p>Here are dependencies:</p>
+<table>
+<thead>
+<tr>
+<th>Add-On</th>
+<th>Depends On</th>
+<th>Dep. Type</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>istio &amp; nginx-gateway-fabric</td>
+<td>coredns</td>
+<td>Required</td>
+<td>Both make the cluster hostname resolve in-cluster through the coredns add-on's <code>coredns-custom</code> <code>ConfigMap</code> import</td>
+</tr>
+<tr>
+<td>istio &amp; nginx-gateway-fabric</td>
+<td>cert-manager</td>
+<td>Optional</td>
+<td>If configured for <code>tls</code>: <code>1way</code> (or <code>mtls</code>), then requires cert-manager for Gateway cert provisioning</td>
+</tr>
+<tr>
+<td>headlamp</td>
+<td>istio, or nginx-gateway-fabric</td>
+<td>Optional</td>
+<td>Provisions a Gateway for external access to the UI</td>
+</tr>
+<tr>
+<td>mock-oauth2-server</td>
+<td>istio, or nginx-gateway-fabric</td>
+<td>Optional</td>
+<td>Provisions a Gateway for external access to the UI</td>
+</tr>
+<tr>
+<td>ociregistry</td>
+<td>istio, or nginx-gateway-fabric</td>
+<td>Optional</td>
+<td>If external access enabled, then provision a Gateway to serve the registry for external consumers</td>
+</tr>
+<tr>
+<td>kube-prometheus-stack</td>
+<td>metrics-server</td>
+<td>Required</td>
+<td>Node metrics</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../../configuration/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Configuration">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Configuration
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../istio/" class="md-footer__link md-footer__link--next" aria-label="Next: Istio">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Istio
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.footer"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

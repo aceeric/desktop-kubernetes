@@ -1,0 +1,1430 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://aceeric.github.io/desktop-kubernetes/dtkhostsync/">
+      
+      
+        <link rel="prev" href="../addons/ociregistry/">
+      
+      
+        <link rel="next" href="../dtk-ca/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>DTK Host Sync - Desktop Kubernetes</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#desktop-kubernetes-host-sync-dtkhostsync" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Desktop Kubernetes" class="md-header__button md-logo" aria-label="Desktop Kubernetes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Desktop Kubernetes
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              DTK Host Sync
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/aceeric/desktop-kubernetes" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Desktop Kubernetes" class="md-nav__button md-logo" aria-label="Desktop Kubernetes" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Desktop Kubernetes
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/aceeric/desktop-kubernetes" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quick-start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quick Start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../command-line/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Command Line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Add-Ons
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Add-Ons
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../addons/introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../addons/istio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Istio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../addons/kube-term/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kube-term
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../addons/mock-oauth2-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mock OAuth2 Server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../addons/nginx-gateway-fabric/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nginx Gateway Fabric
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../addons/ociregistry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ociregistry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DTK Host Sync
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DTK Host Sync
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-gets-published-into-etchosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What gets published into /etc/hosts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cluster-domain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cluster domain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conflicts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conflicts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-as-a-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install as a service
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-from-the-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run from the command line
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rest-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        REST API
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dtk-cli-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dtk CLI integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dtk-ca/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingress CA Bundle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../components-and-versions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components and Versions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../conformance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conformance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../design/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-gets-published-into-etchosts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What gets published into /etc/hosts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Examples
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cluster-domain" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cluster domain
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conflicts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conflicts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-as-a-service" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install as a service
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#run-from-the-command-line" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run from the command line
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rest-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        REST API
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dtk-cli-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        dtk CLI integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="desktop-kubernetes-host-sync-dtkhostsync">Desktop Kubernetes Host Sync (dtkhostsync)<a class="headerlink" href="#desktop-kubernetes-host-sync-dtkhostsync" title="Permanent link">&para;</a></h1>
+<p>The <code>dtkhostsync</code> server integrates with the <code>dtk</code> CLI and the cluster(s) you
+create to keep <code>/etc/hosts</code> in sync with cluster domain names and <code>HTTPRoute</code>s
+created by the Add-Ons. If you recall from the <a href="../configuration/">configuration</a> section, the
+config yaml has a key <code>k8s.ingress-domain</code> which is a hostname that you want to
+access your workloads on via the browser. E.g. https://dtk.io/headlamp and
+https://ociregistry.dtk.io.</p>
+<p>The <code>dtkhostsync</code> server has a simple REST API that <code>dtk</code> calls when it creates,
+starts, stops, and deletes clusters. The server also watches cluster objects
+that carry the annotation <code>desktop-kubernetes.io/hostname</code>.</p>
+<p>An updated <code>/etc/hosts</code> might look like the following in which both <code>cluster-a</code>
+and <code>foo</code> are currently up and running:</p>
+<div class="highlight"><pre><span></span><code># BEGIN dtkhostsync cluster-a updated 2026-12-18T22:07:00Z
+192.168.122.51 cluster-a.io
+192.168.122.51 headlamp.cluster-a.io
+192.168.122.51 mock-oauth2-server.cluster-a.io
+# END dtkhostsync cluster-a
+# BEGIN dtkhostsync foo updated 2026-12-18T21:40:12Z
+192.168.122.52 grafana.foo.me
+192.168.122.52 ociregistry.foo.me
+# END dtkhostsync foo
+</code></pre></div>
+<p>Each cluster has its own block, pointing at its controller VM, where the
+cluster's gateway listens. The time on each <code>BEGIN</code> line (UTC) is when that
+block's entries last changed: a sync that finds nothing new leaves the block
+untouched. Lines outside dtkhostsync blocks are not modified. Nothing runs in
+the cluster, nothing in the cluster calls the desktop (so no firewall rules).
+Deleted objects (routes and clusters) disappear from <code>/etc/hosts</code>, and clusters
+don't overwrite each other.</p>
+<h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
+<p><em>dtkhostsync</em> is a small Python server consisting of one file (<code>dtkhostsync.py</code>.)
+It listens on <code>127.0.0.1</code> only (default port 5050) for a REST API that <code>dtk</code>
+calls. <code>dtk</code> registers a cluster when it creates it or starts it (<code>up</code>), and
+unregisters it when it stops it (<code>down</code>) or deletes it. Registering hands the
+server the cluster's admin kubeconfig and its controller IP.</p>
+<p>Every <code>--watch-interval</code> (default 30s), one loop reads the annotated objects of
+every registered cluster and rewrites <code>/etc/hosts</code> if anything changed. There
+are no threads and no watches: the clusters are on the same desktop, so a full
+read takes milliseconds.</p>
+<p>Registering a cluster reads it at once, so its names appear immediately; new or
+deleted objects show up within one interval.</p>
+<p>If a cluster can't be reached (stopped without <code>dtk down</code>, deleted, still
+booting), the read fails fast (2s connect timeout), the server logs it once,
+keeps that cluster's last names, and tries again next interval.</p>
+<p>The server keeps no state of its own. If it stops, the blocks stay in
+<code>/etc/hosts</code> but are no longer updated. After a restart it logs the blocks it
+found and leaves them alone until <code>dtk</code> registers the cluster again (<code>./dtk up</code>,
+or the <code>PUT</code> below), or you remove them (<code>DELETE</code>, or start with <code>--clean</code>).
+Keeping that tidy is up to you.</p>
+<h2 id="what-gets-published-into-etchosts">What gets published into <code>/etc/hosts</code><a class="headerlink" href="#what-gets-published-into-etchosts" title="Permanent link">&para;</a></h2>
+<p>Only annotated objects, of the kinds listed in the config file. Every name
+points at the cluster's IP (the controller VM).</p>
+<table>
+<thead>
+<tr>
+<th>Object</th>
+<th>Annotation value</th>
+<th>Names written</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Service, <code>type: NodePort</code></td>
+<td><code>foo.bar.io</code></td>
+<td><code>foo.bar.io</code> (reach it as <code>http://foo.bar.io:&lt;nodePort&gt;</code>)</td>
+</tr>
+<tr>
+<td>Service, <code>type: NodePort</code></td>
+<td><code>""</code></td>
+<td>none (logged): a Service has no host name of its own</td>
+</tr>
+<tr>
+<td>Service, other types</td>
+<td>any</td>
+<td>none (logged)</td>
+</tr>
+<tr>
+<td>HTTPRoute without <code>spec.hostnames</code></td>
+<td><code>foo.bar.io</code></td>
+<td><code>foo.bar.io</code> (the route matches any host)</td>
+</tr>
+<tr>
+<td>HTTPRoute without <code>spec.hostnames</code></td>
+<td><code>""</code></td>
+<td>none (logged)</td>
+</tr>
+<tr>
+<td>HTTPRoute with <code>spec.hostnames</code></td>
+<td><code>""</code></td>
+<td>all of <code>spec.hostnames</code></td>
+</tr>
+<tr>
+<td>HTTPRoute with <code>spec.hostnames</code></td>
+<td><code>a.x.io,b.x.io</code></td>
+<td>the listed names that are also in <code>spec.hostnames</code>; others are logged and skipped (the gateway would answer 404 for them)</td>
+</tr>
+<tr>
+<td>any</td>
+<td>wildcard (<code>*.x.io</code>) or invalid name</td>
+<td>that name skipped (logged): a hosts file can't hold wildcards</td>
+</tr>
+<tr>
+<td>not annotated</td>
+<td></td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>The value is a comma-separated list; names are lowercased and surrounding
+spaces ignored.</p>
+<h2 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h2>
+<p><strong><code>HTTPRoute</code> that already lists its host names</strong></p>
+<p>The annotations publishes all hosts:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">desktop-kubernetes.io/hostname</span><span class="p">:</span><span class="w"> </span><span class="s">""</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">hostnames</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">headlamp.cluster-a.io</span>
+</code></pre></div>
+<p><strong><code>HTTPRoute</code> without host names (matches any host)</strong></p>
+<p>Name the host to publish in the annotation:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">annotations</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">desktop-kubernetes.io/hostname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mock-oauth2-server.cluster-a.io</span>
+</code></pre></div>
+<p><strong><code>NodePort</code> Service:</strong></p>
+<div class="highlight"><pre><span></span><code>metadata:
+  annotations:
+    desktop-kubernetes.io/hostname: registry.cluster-a.io
+spec:
+  type: NodePort
+</code></pre></div>
+<h2 id="cluster-domain">Cluster domain<a class="headerlink" href="#cluster-domain" title="Permanent link">&para;</a></h2>
+<p>The <code>dtk</code> CLI also passes a <code>cluster-domain</code>: the cluster's
+<code>k8s.ingress-domain</code> in <code>config.yaml</code> (default <code>dtk.io</code>). That name is published
+from the moment the cluster is created, before any add-on runs, for path-based
+routes such as <code>https://cluster-a.io/headlamp</code>. Clusters that run at the same
+time need different domains: otherwise the second one's domain is a conflict
+(below).</p>
+<h2 id="conflicts">Conflicts<a class="headerlink" href="#conflicts" title="Permanent link">&para;</a></h2>
+<p>A name belongs to the first cluster that publishes it. If another cluster claims
+it later, the claim is skipped, logged, and listed in that cluster's <code>conflicts</code>
+(see <code>GET /v1/clusters</code>). Blocks left in the file by unregistered clusters keep
+their names too.</p>
+<h2 id="requirements">Requirements<a class="headerlink" href="#requirements" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Python 3.9 or later, with the <code>kubernetes</code> and <code>PyYAML</code> packages
+  (<code>requirements.txt</code>). The systemd service runs <code>/usr/bin/python3</code>, so install
+  them for the system Python, as root:</li>
+<li>Debian/Ubuntu: <code>sudo apt install python3-kubernetes python3-yaml</code></li>
+<li>Fedora/RHEL: <code>sudo dnf install python3-kubernetes python3-pyyaml</code></li>
+<li>otherwise: <code>sudo /usr/bin/python3 -m pip install -r dtkhostsync/requirements.txt</code>
+    (add <code>--break-system-packages</code> where pip refuses to touch the system Python)</li>
+<li>Root, to write <code>/etc/hosts</code>.</li>
+<li><code>curl</code> and <code>jq</code> on the desktop, for <code>dtk</code>'s calls.</li>
+</ul>
+<h2 id="install-as-a-service">Install as a service<a class="headerlink" href="#install-as-a-service" title="Permanent link">&para;</a></h2>
+<p>From the repository root:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dtkhostsync/dtkhostsync-install
+</code></pre></div>
+<p>This installs <code>/usr/local/lib/dtkhostsync/dtkhostsync.py</code>,
+<code>/etc/dtkhostsync/config.yaml</code>, and the systemd unit <code>dtkhostsync</code>, then starts
+it. Logs go to the journal: <code>journalctl -u dtkhostsync -f</code>. Run it again after
+pulling a new version. <code>sudo dtkhostsync/dtkhostsync-install --remove</code> stops and
+removes it.</p>
+<p>Then turn on <code>dtk</code>'s calls in <code>config.yaml</code>. Both <code>enabled: true</code> and <code>url</code>
+value are required. E.g.:</p>
+<div class="highlight"><pre><span></span><code><span class="nt">dtkhostsync</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://127.0.0.1:5050</span>
+<span class="nt">k8s</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">ingress-domain</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cluster-a.io</span><span class="w">   </span><span class="c1"># always published</span>
+</code></pre></div>
+<h2 id="run-from-the-command-line">Run from the command line<a class="headerlink" href="#run-from-the-command-line" title="Permanent link">&para;</a></h2>
+<p>For testing and debugging:</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>dtkhostsync/dtkhostsync.py<span class="w"> </span>--config<span class="w"> </span>dtkhostsync/config.yaml<span class="w"> </span>--log-file<span class="w"> </span>/tmp/dtkhostsync.log<span class="w"> </span>--watch-interval<span class="w"> </span>5s
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--config</code></td>
+<td><code>./config.yaml</code></td>
+<td>The kinds to watch</td>
+</tr>
+<tr>
+<td><code>--port</code></td>
+<td><code>5050</code></td>
+<td>API port, on <code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td><code>--watch-interval</code></td>
+<td><code>30s</code></td>
+<td><code>30s</code>, <code>2m</code>, or plain seconds</td>
+</tr>
+<tr>
+<td><code>--log-file</code></td>
+<td>stdout</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--hosts-file</code></td>
+<td><code>/etc/hosts</code></td>
+<td>Point it at a copy to try things out without root</td>
+</tr>
+<tr>
+<td><code>--clean</code></td>
+<td></td>
+<td>Remove all dtkhostsync blocks at startup</td>
+</tr>
+<tr>
+<td><code>--debug</code></td>
+<td></td>
+<td>Also log each sync and API call</td>
+</tr>
+</tbody>
+</table>
+<p>A server stopped with Ctrl-C leaves its blocks in place, as described above.</p>
+<h2 id="rest-api">REST API<a class="headerlink" href="#rest-api" title="Permanent link">&para;</a></h2>
+<p>The API serves on <code>http://127.0.0.1:&lt;port&gt;</code>. Bodies are JSON.</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Body</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/clusters/&lt;name&gt;</code></td>
+<td><code>{"kubeconfig": "...", "ip": "...", "cluster-domain": "..."}</code></td>
+<td>Registers a new cluster (<code>dtk</code> create). <code>409</code> if it's already registered</td>
+</tr>
+<tr>
+<td><code>PUT /v1/clusters/&lt;name&gt;</code></td>
+<td>same</td>
+<td>Registers or re-registers (<code>dtk up</code>), e.g. with a new IP</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/clusters/&lt;name&gt;</code></td>
+<td></td>
+<td>Unregisters and removes the block (<code>dtk down</code>, <code>dtk delete</code>); also removes a leftover block of an unregistered cluster. <code>404</code> if neither exists</td>
+</tr>
+<tr>
+<td><code>GET /v1/clusters</code></td>
+<td></td>
+<td>Lists registered clusters: kubeconfig, IP, cluster domain, status (<code>ok</code> or why the last read failed), names, conflicts, problems, time of the last successful read</td>
+</tr>
+</tbody>
+</table>
+<p>JSON Body:</p>
+<ul>
+<li><code>kubeconfig</code> is required to register a new cluster and must be an absolute
+   path. The server - when running as a systemd service - doesn't run in the
+   caller's directory).</li>
+<li><code>ip</code> defaults to the address in the kubeconfig's <code>server:</code> (for
+   desktop-kubernetes, the controller VM).</li>
+<li><code>cluster-domain</code> is optional. Registering reads the cluster at once and
+   answers with the cluster's entry.</li>
+</ul>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span>http://127.0.0.1:5050/v1/clusters/cluster-a<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"kubeconfig": "/home/me/desktop-kubernetes/generated/cluster-a/kubeconfig/admin.kubeconfig"}'</span>
+
+curl<span class="w"> </span>-s<span class="w"> </span>http://127.0.0.1:5050/v1/clusters<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq
+</code></pre></div>
+<h2 id="dtk-cli-integration">dtk CLI integration<a class="headerlink" href="#dtk-cli-integration" title="Permanent link">&para;</a></h2>
+<p>With <code>dtkhostsync.url</code> set, the <code>dtk</code> CLI calls the API through
+<code>scripts/helpers/dtkhostsync-notify</code>:</p>
+<table>
+<thead>
+<tr>
+<th>dtk</th>
+<th>Call</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>create</code></td>
+<td><code>POST</code> (or <code>PUT</code> if already registered)</td>
+<td>After the core cluster is up, before the add-ons, so add-on routes show up as they're created</td>
+</tr>
+<tr>
+<td><code>up</code></td>
+<td><code>PUT</code></td>
+<td>After the VMs start (the controller's IP may have changed)</td>
+</tr>
+<tr>
+<td><code>down</code></td>
+<td><code>DELETE</code></td>
+<td>Before the VMs stop</td>
+</tr>
+<tr>
+<td><code>delete</code></td>
+<td><code>DELETE</code></td>
+<td>Before the VMs are deleted</td>
+</tr>
+</tbody>
+</table>
+<p>If the server doesn't answer, <code>dtk</code> prints a warning only.</p>
+<h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>dtkhostsync<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>-v
+</code></pre></div>
+<p>Unit tests for the publishing rules and the hosts file handling, and end-to-end
+tests that run the server against fake Kubernetes API servers and a temporary
+hosts file (no root, no cluster needed).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../addons/ociregistry/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Ociregistry">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Ociregistry
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../dtk-ca/" class="md-footer__link md-footer__link--next" aria-label="Next: Ingress CA Bundle">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Ingress CA Bundle
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.footer"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
