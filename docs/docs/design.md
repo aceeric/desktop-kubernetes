@@ -29,9 +29,9 @@ _Desktop Kubernetes_ is mostly bash shell with some Python.
 
 ## Generated Files
 
-The various scripts generate files as part of provisioning a cluster. These
-generated files are all placed into the `generated` directory in the project
-root:
+The various scripts generate numerous files as part of provisioning a cluster.
+These generated files are all placed into the `generated` directory in the
+project root:
 
 ```text
 generated
@@ -90,15 +90,15 @@ that follows for a description of each numeric annotation:
 
 ```
 dtk
-├─ scripts/helpers/validate-config (0)
-├─ scripts/helpers/parse-config.py (0)
-├─ source artifacts (1)
-├─ scripts/dtk/ingress-tls (0)
+├─ scripts/helpers/validate-config (1)
+├─ scripts/helpers/parse-config.py (1)
+├─ source artifacts (2)
+├─ scripts/dtk/ingress-tls (1)
 └─ scripts/cluster/create-cluster
-   ├─ scripts/helpers/download-objects (2)
+   ├─ scripts/helpers/download-objects (3)
    │  └─ scripts/helpers/download-obj
    │
-   ├─ scripts/virtualbox/provision-vms (3) (if virtualbox)
+   ├─ scripts/virtualbox/provision-vms (4) (if virtualbox)
    │  ├─ scripts/virtualbox/create-template-vm
    │  │  ├─ scripts/vm/gen-ssh-keyfiles
    │  │  ├─ scripts/os/gen-kickstart-iso
@@ -110,18 +110,18 @@ dtk
    │  │     └─ scripts/virtualbox/gen-hostonly-ifcfg-iso
    │  └─ scripts/virtualbox/configure-etc-hosts
    │
-   ├─ scripts/kvm/provision-vms (3) (if kvm)
+   ├─ scripts/kvm/provision-vms (4) (if kvm)
    │  ├─ scripts/kvm/create-template-vm
    │  │  └─ scripts/vm/gen-ssh-keyfiles
    │  ├─ scripts/kvm/clone-vm
    │  │  └─ scripts/kvm/resizer (copied to the VM, runs there)
    │  └─ scripts/kvm/configure-etc-hosts
    │
-   ├─ scripts/cluster/gen-root-ca (4)
+   ├─ scripts/cluster/gen-root-ca (5)
    │
-   ├─ scripts/cluster/gen-core-k8s (5)
+   ├─ scripts/cluster/gen-core-k8s (6)
    │  ├─ scripts/certs-and-kubecfgs/gen-certs-kubeconfig
-   │  ├─ scripts/worker/configure-worker (5a)
+   │  ├─ scripts/worker/configure-worker (6a)
    │  │  ├─ scripts/os/configure-firewall
    │  │  ├─ scripts/worker/misc/install-misc-bins
    │  │  ├─ scripts/worker/containerd/install-containerd
@@ -130,7 +130,7 @@ dtk
    │  │  │  └─ scripts/certs-and-kubecfgs/gen-certs-kubeconfig
    │  │  ├─ scripts/certs-and-kubecfgs/gen-certs-kubeconfig
    │  │  └─ scripts/worker/kube-proxy/install-kube-proxy
-   │  └─ scripts/control-plane/configure-controller (5b)
+   │  └─ scripts/control-plane/configure-controller (6b)
    │     ├─ scripts/os/configure-firewall
    │     ├─ scripts/certs-and-kubecfgs/gen-certs-kubeconfig
    │     ├─ scripts/control-plane/etcd/install-etcd
@@ -141,9 +141,9 @@ dtk
    │     └─ scripts/control-plane/kube-scheduler/install-kube-scheduler
    │        └─ scripts/certs-and-kubecfgs/gen-certs-kubeconfig
    │
-   ├─ scripts/helpers/dtkhostsync-notify (6)
+   ├─ scripts/helpers/dtkhostsync-notify (7)
    │
-   └─ scripts/addons/install-addons (7)
+   └─ scripts/addons/install-addons (8)
       └─ scripts/addons/<add-on>/install (each enabled add-on, in config order)
          └─ scripts/addons/helpers/gateway-tls, gateway-dns (istio, nginx-gateway-fabric)
 ```
@@ -153,19 +153,19 @@ dtk
 The `dtk` script is the top-level script. To provision a new cluster, the work
 is all done in the `create-cluster` script:
 
-0. Before anything else, `dtk` checks the configuration file against
+1. Before anything else, `dtk` checks the configuration file against
    `config-schema` (`validate-config`), reads its settings (`parse-config.py`),
    and makes sure the desktop-kubernetes CA and client certificate for ingress
    TLS exist (`ingress-tls`).
-1. The `artifacts` file is sourced, which defines all the upstream URLs and
+2. The `artifacts` file is sourced, which defines all the upstream URLs and
    local filesystem locations for the core objects needed to provision the
    cluster. Then the `create-cluster` script is called to provision the cluster.
-2. All the binaries, ISOs, manifests, and tarballs needed to provision the core
+3. All the binaries, ISOs, manifests, and tarballs needed to provision the core
    cluster are downloaded into the `binaries` directory based on configuration
    options. E.g. if config specifies `linux: alma10` then
    `AlmaLinux-X.X-x86_64_v2-dvd.iso` (X.X based on whatever is hard-coded in the
    `artifacts` file.)
-3. All the VMs are created:
+4. All the VMs are created:
     - If config specifies `create-template: true` then ssh keys are generated,
       and a template VM is created using Kickstart and a CentOS / Alma / Rocky
       ISO depending on the `linux` selection. The ssh public key is copied into
@@ -174,25 +174,25 @@ is all done in the `create-cluster` script:
       already there identified by the `template-vmname` config) is cloned to
       create the VM(s) that comprise the Kubernetes cluster, so each VM has an
       identical configuration.
-4. A root CA is generated for the cluster if one does not already exist. This CA
+5. A root CA is generated for the cluster if one does not already exist. This CA
    is used to sign cluster certs throughout the remainder of the cluster
    provisioning process for this and all other clusters.
-5. The core Kubernetes cluster is created by installing the canonical Kubernetes
+6. The core Kubernetes cluster is created by installing the canonical Kubernetes
    components on each VM:
-    - 5a: Each worker gets a unique TLS cert/key for its `kubelet`, a few
+    - 6a: Each worker gets a unique TLS cert/key for its `kubelet`, a few
       binaries: `crictl`, `runc`, and `cni plugins`, and of course the `kubelet`
       and `containerd`.
-    - 5b: The controller is provisioned with cluster TLS, `etcd`, the `api
+    - 6b: The controller is provisioned with cluster TLS, `etcd`, the `api
       server`, `controller manager`, and `scheduler`. This project runs with a
       single controller to minimize the desktop footprint.
-6. The cluster is registered with `dtkhostsync` (if enabled), which publishes
+7. The cluster is registered with `dtkhostsync` (if enabled), which publishes
    its host names in the desktop's `/etc/hosts` and watches HTTPRoute resources
    which it also adds to `/etc/hosts`.
-7. The `install-addons` script is called. It walks the `addons` section of the
+8. The `install-addons` script is called. It walks the `addons` section of the
    `config.yaml` in order and, for each enabled entry with a matching directory,
    invokes the `install` script in that directory to install the add-on. Each
    add-on gets its charts from its `upstream` script.
 
 On completion, you have a functional Kubernetes cluster consisting of one or one
 or more guest VMs, the first of which is always a controller, and all of which are
-workers. All your requested addons will be installed. (E.g.`helm list -A`.)
+workers. All your requested addons will be 
